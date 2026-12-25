@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-这是一个可视化的**大模型评测**:五个模型拿到同一段提示词,各自用一个 HTML 文件生成程序化的 **Three.js** 世界:1920 年代巴黎的隐秘巫师街区、绿焰缭绕的新艺术风格地铁站,以及 1990 年代的地下魔法部大厅。
+这是一个可视化的**大模型评测**:六个模型拿到同一段提示词,各自用一个 HTML 文件生成程序化的 **Three.js** 世界:1920 年代巴黎的隐秘巫师街区、绿焰缭绕的新艺术风格地铁站,以及 1990 年代的地下魔法部大厅。
 
 ### [▶ 打开在线画廊](https://liwang2013.github.io/ministry-of-magic/)
 
@@ -56,6 +56,17 @@
   </tr>
 </table>
 
+### DeepSeek
+
+#### [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) · [▶ 在线体验](https://liwang2013.github.io/ministry-of-magic/deepseek-v4.1-flash-1214.html)
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/deepseek-v4.1-flash-1214.html"><img src="screenshots/deepseek-v4.1-flash-1214-paris.jpg" alt="DeepSeek V4.1 Flash 1214: 巴黎街区"></a></td>
+    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/deepseek-v4.1-flash-1214.html"><img src="screenshots/deepseek-v4.1-flash-1214-atrium.jpg" alt="DeepSeek V4.1 Flash 1214: 魔法部大厅"></a></td>
+  </tr>
+</table>
+
 ### Meta
 
 #### [Muse Spark 1.3](muse-spark-1.3.html) · [▶ 在线体验](https://liwang2013.github.io/ministry-of-magic/muse-spark-1.3.html)
@@ -88,6 +99,7 @@
 | [Claude Sonnet 5.6](claude-sonnet-5.6.html) | 636.3 | 224 | r128 | 是 |
 | [Gemini Helium](gemini-helium.html) | 156.5 | 3,321 | r128 | 否(依赖 CDN) |
 | [Gemini 4 Neon](gemini-4-neon.html) | 138.5 | 3,738 | r164 | 否(依赖 CDN) |
+| [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) | 934.7 | 4,489 | r160 | 是 |
 | [Muse Spark 1.3](muse-spark-1.3.html) | 4,738.3 | 2,535 | r186 | 是 |
 
 大小和行数包含内嵌的库代码,不代表模型实际写了多少。1 KB = 1,000 字节。这里不打分、不排名,请打开各个世界自己判断。
@@ -107,11 +119,11 @@
 git clone https://github.com/liwang2013/ministry-of-magic.git
 ```
 
-用浏览器打开 `index.html` 或任意模型的 `.html` 文件即可,无需构建。Claude Opus 5.6、Claude Sonnet 5.6 和 Muse Spark 1.3 可离线运行;两个 Gemini 页面从 CDN 加载 Three.js。
+用浏览器打开 `index.html` 或任意模型的 `.html` 文件即可,无需构建。Claude Opus 5.6、Claude Sonnet 5.6、DeepSeek V4.1 Flash 1214 和 Muse Spark 1.3 可离线运行;两个 Gemini 页面从 CDN 加载 Three.js。
 
 `scripts/screenshot.mjs` 可重新生成截图(先 `npm i puppeteer-core`,再 `node scripts/screenshot.mjs`)。截图使用各页面的默认镜头;唯一例外是 Gemini 4 Neon 的巴黎视图,它的默认镜头正对一堵墙,因此使用了自带的 Street 镜头。
 
-五个模型的产出按原样发布,只改了文件名。
+六个模型的产出按原样发布,只改了文件名。
 
 ## 免责声明
 
