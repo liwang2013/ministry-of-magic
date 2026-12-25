@@ -47,6 +47,8 @@ Click a screenshot to explore that world in your browser. Click a model name to 
 
 #### [Gemini 4 Neon](gemini-4-neon.html) · [▶ Live](https://liwang2013.github.io/ministry-of-magic/gemini-4-neon.html)
 
+> Its default camera opens facing a wall. Pick **Street** under Camera Views.
+
 <table>
   <tr>
     <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/gemini-4-neon.html"><img src="screenshots/gemini-4-neon-paris.jpg" alt="Gemini 4 Neon: Paris quarter"></a></td>

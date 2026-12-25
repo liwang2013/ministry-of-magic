@@ -47,6 +47,8 @@
 
 #### [Gemini 4 Neon](gemini-4-neon.html) · [▶ 在线体验](https://liwang2013.github.io/ministry-of-magic/gemini-4-neon.html)
 
+> 它的默认镜头正对一堵墙,请在 Camera Views 里选 **Street**。
+
 <table>
   <tr>
     <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/gemini-4-neon.html"><img src="screenshots/gemini-4-neon-paris.jpg" alt="Gemini 4 Neon: 巴黎街区"></a></td>
