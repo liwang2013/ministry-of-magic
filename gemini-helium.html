@@ -1,0 +1,3321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Procedural 3D Theme World Generator: Ministry of Magic Edition</title>
+<style>
+  :root {
+    --bg-panel: rgba(14, 17, 22, 0.80);
+    --bg-panel-solid: rgba(18, 22, 29, 0.94);
+    --bg-control: rgba(255, 255, 255, 0.055);
+    --bg-control-hover: rgba(255, 255, 255, 0.10);
+    --bg-active: rgba(217, 172, 92, 0.18);
+    --border: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 255, 255, 0.20);
+    --text: #f3f1ec;
+    --text-dim: #9aa2b1;
+    --text-muted: #6c7483;
+    --accent-gold: #e0b366;
+    --accent-emerald: #2ed68e;
+    --accent-emerald-dim: rgba(46, 214, 142, 0.16);
+    --accent-amber: #f09e4c;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+    --radius: 12px;
+    --radius-sm: 7px;
+    --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0a0c10; color: var(--text);
+    font-family: var(--font); font-size: 12px;
+    -webkit-font-smoothing: antialiased; user-select: none;
+  }
+
+  #viewport {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    cursor: grab;
+  }
+  #viewport:active { cursor: grabbing; }
+  #viewport canvas { display: block; width: 100%; height: 100%; }
+
+  /* Full-screen Floo Emerald transition veil */
+  #transition-veil {
+    position: fixed; inset: 0; pointer-events: none; z-index: 40;
+    opacity: 0;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(160, 255, 210, 0.96) 0%, rgba(30, 218, 128, 0.92) 32%, rgba(6, 72, 44, 0.96) 72%, rgba(2, 22, 14, 1) 100%);
+    transition: opacity 0.14s linear;
+  }
+  #transition-caption {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    z-index: 45; pointer-events: none; opacity: 0;
+    text-align: center; letter-spacing: 0.24em; text-transform: uppercase;
+    font-size: 13px; font-weight: 600; color: #e8fff3;
+    text-shadow: 0 0 24px rgba(56, 255, 168, 0.9), 0 2px 10px rgba(0, 0, 0, 0.7);
+    transition: opacity 0.22s ease;
+  }
+  #transition-caption span {
+    display: block; font-size: 10px; letter-spacing: 0.34em;
+    color: rgba(206, 255, 232, 0.8); margin-top: 6px; font-weight: 500;
+  }
+
+  /* Top-left brand badge */
+  .brand-hud {
+    position: fixed; top: 16px; left: 16px; z-index: 20;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .brand-card {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 11px;
+    padding: 9px 14px 9px 10px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: grid; place-items: center; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(224,179,102,0.24), rgba(46,214,142,0.22));
+    border: 1px solid rgba(224,179,102,0.38);
+    color: var(--accent-gold);
+  }
+  .brand-title {
+    font-size: 12.5px; font-weight: 650; letter-spacing: 0.01em; color: var(--text);
+    line-height: 1.2;
+  }
+  .brand-sub {
+    font-size: 10px; color: var(--text-dim); letter-spacing: 0.02em; margin-top: 2px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .unofficial-tag {
+    display: inline-block; padding: 1px 5px; border-radius: 4px;
+    font-size: 9px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--accent-gold); background: rgba(224, 179, 102, 0.12);
+    border: 1px solid rgba(224, 179, 102, 0.28);
+  }
+
+  .telemetry-row {
+    display: flex; align-items: center; gap: 6px; pointer-events: auto;
+  }
+  .stat-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 9px; border-radius: 8px;
+    background: rgba(12, 15, 20, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    font-family: var(--mono); font-size: 10px; color: var(--text-dim);
+  }
+  .stat-pill strong { color: var(--text); font-weight: 600; }
+  .stat-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent-emerald);
+    box-shadow: 0 0 8px var(--accent-emerald);
+  }
+  .stat-dot.paris { background: var(--accent-amber); box-shadow: 0 0 8px var(--accent-amber); }
+  .stat-dot.cutaway { background: var(--accent-gold); box-shadow: 0 0 8px var(--accent-gold); }
+
+  /* Floating bottom switcher dock */
+  .bottom-dock {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    z-index: 20; display: flex; align-items: center; gap: 8px;
+    padding: 6px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    max-width: calc(100vw - 360px);
+  }
+  .dock-group {
+    display: flex; align-items: center; gap: 3px;
+  }
+  .dock-divider {
+    width: 1px; height: 22px; background: var(--border); margin: 0 2px;
+  }
+  .dock-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 10px; border-radius: 8px;
+    background: transparent; border: 1px solid transparent;
+    color: var(--text-dim); font-family: var(--font); font-size: 11px; font-weight: 500;
+    cursor: pointer; transition: all 0.16s ease; white-space: nowrap;
+  }
+  .dock-btn svg { width: 14px; height: 14px; flex-shrink: 0; opacity: 0.85; }
+  .dock-btn:hover { background: var(--bg-control-hover); color: var(--text); }
+  .dock-btn.active {
+    background: var(--bg-active); color: var(--accent-gold);
+    border-color: rgba(224, 179, 102, 0.36);
+  }
+  .dock-btn.floo-btn {
+    color: var(--accent-emerald);
+    background: rgba(46, 214, 142, 0.10);
+    border-color: rgba(46, 214, 142, 0.28);
+  }
+  .dock-btn.floo-btn:hover {
+    background: rgba(46, 214, 142, 0.20);
+    color: #9fffd4;
+    box-shadow: 0 0 14px rgba(46, 214, 142, 0.24);
+  }
+  .dock-btn.icon-only { width: 30px; padding: 0; justify-content: center; }
+
+  /* Interaction hint & toast */
+  .toast-bar {
+    position: fixed; left: 16px; bottom: 16px; z-index: 22;
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: none;
+  }
+  .spell-toast {
+    width: fit-content; max-width: 320px;
+    padding: 8px 12px; border-radius: 10px;
+    background: rgba(14, 18, 24, 0.88);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(224, 179, 102, 0.35);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    font-size: 11px; color: var(--text);
+    opacity: 0; transform: translateY(8px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+  }
+  .spell-toast.visible { opacity: 1; transform: translateY(0); }
+  .spell-toast strong { color: var(--accent-emerald); font-weight: 600; }
+  .spell-toast.gold strong { color: var(--accent-gold); }
+  .hint-chip {
+    display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+    white-space: nowrap;
+    padding: 5px 10px; border-radius: 8px;
+    background: rgba(12, 15, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 10px; color: var(--text-dim);
+  }
+  .hint-chip strong { color: var(--text); font-weight: 550; }
+  .hint-chip kbd {
+    font-family: var(--mono); font-size: 9px; padding: 1px 4px;
+    border-radius: 3px; background: rgba(255,255,255,0.08); color: var(--text);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  /* Floating Right Editor Panel (OpenAI Showcase style) */
+  .editor-panel {
+    position: fixed; top: 16px; right: 16px; bottom: 16px; width: 304px;
+    z-index: 25; display: flex; flex-direction: column;
+    background: var(--bg-panel);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
+  }
+  .editor-panel.collapsed {
+    transform: translateX(calc(100% + 22px));
+    opacity: 0; pointer-events: none;
+  }
+
+  .panel-toggle-fab {
+    position: fixed; top: 16px; right: 16px; z-index: 26;
+    display: inline-flex; align-items: center; gap: 7px;
+    height: 36px; padding: 0 13px; border-radius: 10px;
+    background: var(--bg-panel);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font); font-size: 11.5px; font-weight: 550;
+    box-shadow: var(--shadow); cursor: pointer;
+    opacity: 0; pointer-events: none; transform: translateY(-4px);
+    transition: opacity 0.2s ease, transform 0.2s ease, background 0.15s ease;
+  }
+  .panel-toggle-fab.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
+  .panel-toggle-fab:hover { background: var(--bg-panel-solid); }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 12px 10px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .panel-header-title {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
+    color: var(--text);
+  }
+  .panel-header-actions { display: flex; align-items: center; gap: 4px; }
+  .icon-btn {
+    width: 26px; height: 26px; border-radius: 7px;
+    display: grid; place-items: center; cursor: pointer;
+    background: transparent; border: 1px solid transparent; color: var(--text-dim);
+    transition: all 0.15s ease;
+  }
+  .icon-btn:hover { background: var(--bg-control-hover); color: var(--text); border-color: var(--border); }
+  .icon-btn.muted { color: #e06d6d; }
+  .icon-btn svg { width: 14px; height: 14px; }
+
+  .panel-scroll {
+    flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 10px 12px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.16) transparent;
+  }
+  .panel-scroll::-webkit-scrollbar { width: 5px; }
+  .panel-scroll::-webkit-scrollbar-track { background: transparent; }
+  .panel-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.16); border-radius: 99px; }
+
+  /* Accordion sections */
+  .section {
+    border: 1px solid rgba(255,255,255,0.065);
+    background: rgba(255,255,255,0.022);
+    border-radius: 10px; margin-bottom: 8px; overflow: hidden;
+  }
+  .section-head {
+    width: 100%; display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 11px; background: transparent; border: none; color: var(--text);
+    font-family: var(--font); font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+    cursor: pointer; text-align: left; transition: background 0.15s ease;
+  }
+  .section-head:hover { background: rgba(255,255,255,0.04); }
+  .section-head-left { display: flex; align-items: center; gap: 7px; }
+  .section-tag {
+    width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0;
+  }
+  .tag-scene { background: var(--accent-gold); }
+  .tag-paris { background: var(--accent-amber); }
+  .tag-atrium { background: var(--accent-emerald); }
+  .tag-atmo { background: #6fb2ff; }
+  .tag-light { background: #ffe08a; }
+  .tag-cam { background: #c39bff; }
+  .section-chevron {
+    width: 13px; height: 13px; color: var(--text-muted);
+    transition: transform 0.2s ease;
+  }
+  .section.collapsed .section-chevron { transform: rotate(-90deg); }
+  .section-body {
+    padding: 4px 11px 11px; display: flex; flex-direction: column; gap: 9px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+  }
+  .section.collapsed .section-body { display: none; }
+
+  /* Controls */
+  .ctrl-row { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-label {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 10.5px; color: var(--text-dim); font-weight: 500;
+  }
+  .ctrl-val {
+    font-family: var(--mono); font-size: 10px; color: var(--text);
+    background: rgba(255,255,255,0.06); padding: 1px 5px; border-radius: 4px;
+    min-width: 34px; text-align: right;
+  }
+
+  select.ctrl-select {
+    width: 100%; height: 28px; padding: 0 26px 0 9px;
+    background-color: var(--bg-control);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text); font-family: var(--font); font-size: 11px;
+    outline: none; cursor: pointer; appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239aa2b1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  select.ctrl-select:hover, select.ctrl-select:focus {
+    background-color: var(--bg-control-hover);
+    border-color: rgba(224, 179, 102, 0.45);
+  }
+  select.ctrl-select option { background: #141820; color: var(--text); }
+
+  input[type="range"].ctrl-slider {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 18px;
+    background: transparent; cursor: pointer;
+  }
+  input[type="range"].ctrl-slider::-webkit-slider-runnable-track {
+    width: 100%; height: 3px; border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent-gold) var(--pct, 50%), rgba(255,255,255,0.14) var(--pct, 50%));
+  }
+  input[type="range"].ctrl-slider.emerald::-webkit-slider-runnable-track {
+    background: linear-gradient(90deg, var(--accent-emerald) var(--pct, 50%), rgba(255,255,255,0.14) var(--pct, 50%));
+  }
+  input[type="range"].ctrl-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 12px; height: 12px; border-radius: 50%; margin-top: -4.5px;
+    background: #f7f4ed; border: 1.5px solid #181c22;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.55);
+    transition: transform 0.12s ease;
+  }
+  input[type="range"].ctrl-slider:hover::-webkit-slider-thumb { transform: scale(1.16); }
+  input[type="range"].ctrl-slider::-moz-range-track {
+    height: 3px; border-radius: 99px; background: rgba(255,255,255,0.14);
+  }
+  input[type="range"].ctrl-slider::-moz-range-thumb {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #f7f4ed; border: 1.5px solid #181c22;
+  }
+
+  /* Segmented icon buttons inside panel */
+  .seg-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+  }
+  .seg-grid.five {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .seg-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    padding: 6px 3px; border-radius: 7px;
+    background: var(--bg-control); border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text-dim); font-family: var(--font); font-size: 9.5px; font-weight: 500;
+    cursor: pointer; transition: all 0.15s ease;
+  }
+  .seg-btn svg { width: 13px; height: 13px; }
+  .seg-btn:hover { background: var(--bg-control-hover); color: var(--text); }
+  .seg-btn.active {
+    background: var(--bg-active); color: var(--accent-gold);
+    border-color: rgba(224,179,102,0.42);
+  }
+
+  /* Action buttons */
+  .btn-primary {
+    width: 100%; height: 30px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: var(--font); font-size: 11px; font-weight: 600;
+    cursor: pointer; border: 1px solid rgba(224, 179, 102, 0.45);
+    background: linear-gradient(135deg, rgba(224,179,102,0.26), rgba(204,132,58,0.20));
+    color: #ffe9be; transition: all 0.16s ease;
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, rgba(224,179,102,0.38), rgba(204,132,58,0.30));
+    box-shadow: 0 0 18px rgba(224, 179, 102, 0.20);
+  }
+  .btn-floo {
+    width: 100%; height: 30px; border-radius: 8px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    font-family: var(--font); font-size: 11px; font-weight: 600;
+    cursor: pointer; border: 1px solid rgba(46, 214, 142, 0.42);
+    background: linear-gradient(135deg, rgba(46,214,142,0.22), rgba(14,124,82,0.22));
+    color: #b7ffde; transition: all 0.16s ease;
+  }
+  .btn-floo:hover {
+    background: linear-gradient(135deg, rgba(46,214,142,0.34), rgba(14,124,82,0.30));
+    box-shadow: 0 0 18px rgba(46, 214, 142, 0.24);
+  }
+
+  /* Seed footer */
+  .panel-footer {
+    padding: 10px 11px 11px; border-top: 1px solid var(--border);
+    background: rgba(10, 12, 16, 0.45);
+    display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
+  }
+  .seed-row { display: flex; gap: 5px; align-items: center; }
+  .seed-input {
+    flex: 1; height: 28px; padding: 0 9px; border-radius: var(--radius-sm);
+    background: var(--bg-control); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--mono); font-size: 11px;
+    outline: none;
+  }
+  .seed-input:focus { border-color: rgba(224,179,102,0.5); }
+  .seed-btn {
+    height: 28px; padding: 0 9px; border-radius: var(--radius-sm);
+    background: var(--bg-control); border: 1px solid var(--border);
+    color: var(--text-dim); font-family: var(--font); font-size: 10.5px; font-weight: 550;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    transition: all 0.14s ease;
+  }
+  .seed-btn:hover { background: var(--bg-control-hover); color: var(--text); }
+  .footer-note {
+    font-size: 9.2px; color: var(--text-muted); line-height: 1.35; text-align: center;
+  }
+
+  /* Fallback error overlay if WebGL/CDN unavailable */
+  #error-overlay {
+    display: none; position: fixed; inset: 0; z-index: 100;
+    background: #0d1016; color: #f3f1ec; padding: 32px;
+    flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  #error-overlay h2 { font-size: 18px; margin-bottom: 10px; color: var(--accent-gold); }
+  #error-overlay p { font-size: 13px; color: var(--text-dim); max-width: 520px; line-height: 1.5; }
+
+  @media (max-width: 1280px) {
+    .hint-chip { display: none; }
+  }
+  @media (max-width: 960px) {
+    .editor-panel { width: 256px; }
+    .bottom-dock { left: 16px; transform: none; max-width: calc(100vw - 300px); overflow-x: auto; }
+  }
+  @media (max-width: 720px) {
+    .editor-panel {
+      width: calc(100vw - 24px); left: 12px; right: 12px; top: auto; bottom: 64px;
+      max-height: 44vh;
+    }
+    .bottom-dock {
+      left: 50%; transform: translateX(-50%); bottom: 12px; top: auto;
+      max-width: calc(100vw - 24px);
+    }
+    .telemetry-row { flex-wrap: wrap; max-width: calc(100vw - 110px); }
+    .toast-bar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport" aria-label="3D Theme World Viewport"></div>
+<div id="transition-veil"></div>
+<div id="transition-caption">MÉTRO · ÉMERAUDE<span>Transporting via Emerald Flame Network</span></div>
+
+<div id="error-overlay">
+  <h2>WebGL / Three.js Unavailable</h2>
+  <p id="error-message">Unable to initialize the 3D engine. Please ensure WebGL is enabled and the Three.js script can load.</p>
+</div>
+
+<!-- Brand HUD -->
+<div class="brand-hud">
+  <div class="brand-card">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">Ministry of Magic Edition</div>
+      <div class="brand-sub">
+        <span>Procedural 3D World Generator</span>
+        <span class="unofficial-tag">Unofficial</span>
+      </div>
+    </div>
+  </div>
+  <div class="telemetry-row">
+    <div class="stat-pill"><span class="stat-dot paris" id="scene-dot"></span><strong id="hud-scene">1920s Paris Quarter</strong></div>
+    <div class="stat-pill">FPS <strong id="hud-fps">60</strong></div>
+    <div class="stat-pill">SEED <strong id="hud-seed">1927</strong></div>
+  </div>
+</div>
+
+<!-- Bottom floating switcher dock -->
+<nav class="bottom-dock" aria-label="Scene and Camera Switcher">
+  <div class="dock-group" role="group" aria-label="Scenes">
+    <button class="dock-btn active" data-scene="paris" title="1920s Hidden Paris Quarter">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-5a3 3 0 0 1 6 0v5"/></svg>
+      <span>Paris</span>
+    </button>
+    <button class="dock-btn floo-btn" id="btn-metro-floo" title="Trigger Art Nouveau Métro-Floo green flame transition">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2c2 4 6 6.2 6 11a6 6 0 0 1-12 0c0-2.8 1.5-4.8 2.8-6.4.4 1.8 1.5 2.7 2.2 2.9-.5-2.6-.2-5.1 1-7.5z"/></svg>
+      <span>Métro-Floo</span>
+    </button>
+    <button class="dock-btn" data-scene="atrium" title="1990s British Ministry Atrium">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 21V8a8 8 0 0 1 16 0v13M2 21h20M9 21V11m6 10V11M9 14h6"/></svg>
+      <span>Atrium</span>
+    </button>
+    <button class="dock-btn" data-scene="cutaway" title="Side-by-side cutaway overview of both worlds and Métro tunnel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="8" height="14" rx="1"/><rect x="14" y="3" width="8" height="16" rx="1"/><path d="M10 13h4"/></svg>
+      <span>Cutaway</span>
+    </button>
+  </div>
+  <div class="dock-divider"></div>
+  <div class="dock-group" role="group" aria-label="Camera Presets">
+    <button class="dock-btn icon-only" data-cam="overhead" title="Overhead view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 4v3m0 10v3M4 12h3m10 0h3"/></svg>
+    </button>
+    <button class="dock-btn icon-only active" data-cam="orbit" title="Hero orbit view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-24 12 12)"/></svg>
+    </button>
+    <button class="dock-btn icon-only" data-cam="walk" title="Street walk view">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l6-16h4l6 16M7.5 14h9"/></svg>
+    </button>
+    <button class="dock-btn icon-only" data-cam="lookup" title="Atrium dramatic look-up">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+    </button>
+    <button class="dock-btn icon-only" data-cam="tour" title="Auto tour (pauses on manual drag)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- Spell toast + hint -->
+<div class="toast-bar">
+  <div class="spell-toast" id="spell-toast"></div>
+  <div class="hint-chip">Click any <strong>shop window</strong> or <strong>fireplace</strong> to cast a spell · <kbd>Drag</kbd> orbit · <kbd>Scroll</kbd> zoom</div>
+</div>
+
+<!-- Collapsed Panel Toggle Button -->
+<button class="panel-toggle-fab" id="panel-open-btn" aria-label="Open Editor Panel">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+  Editor
+</button>
+
+<!-- Floating Right Editor Panel -->
+<aside class="editor-panel" id="editor-panel" aria-label="World Generator Editor Panel">
+  <div class="panel-header">
+    <div class="panel-header-title">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#e0b366" stroke-width="2"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3z"/></svg>
+      World Inspector
+    </div>
+    <div class="panel-header-actions">
+      <button class="icon-btn" id="btn-audio" title="Toggle ambient spell sound">
+        <svg id="audio-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+      </button>
+      <button class="icon-btn" id="panel-close-btn" title="Collapse inspector">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="panel-scroll">
+    <!-- 1. Scene -->
+    <div class="section" data-section="scene">
+      <button class="section-head" type="button">
+        <span class="section-head-left"><span class="section-tag tag-scene"></span>Scene</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="section-body">
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="sel-scene">Active World View</label>
+          <select class="ctrl-select" id="sel-scene">
+            <option value="paris">1920s Paris Quarter (Outdoor)</option>
+            <option value="atrium">1990s Ministry Atrium (Indoor)</option>
+            <option value="cutaway">Cutaway Overview (Side-by-Side)</option>
+          </select>
+        </div>
+        <button class="btn-floo" id="btn-panel-floo" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c2 4 6 6.2 6 11a6 6 0 0 1-12 0c0-2.8 1.5-4.8 2.8-6.4.4 1.8 1.5 2.7 2.2 2.9-.5-2.6-.2-5.1 1-7.5z"/></svg>
+          Travel via Métro-Floo Portal
+        </button>
+      </div>
+    </div>
+
+    <!-- 2. Quarter (Paris) -->
+    <div class="section" data-section="quarter">
+      <button class="section-head" type="button">
+        <span class="section-head-left"><span class="section-tag tag-paris"></span>Quarter · 1920s Paris</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="section-body">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Street Density <span class="ctrl-val" id="val-density">0.78</span></label>
+          <input class="ctrl-slider" type="range" id="rng-density" min="0.4" max="1.0" step="0.02" value="0.78">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Storey Count <span class="ctrl-val" id="val-storeys">5</span></label>
+          <input class="ctrl-slider" type="range" id="rng-storeys" min="3" max="7" step="1" value="5">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Height Variance <span class="ctrl-val" id="val-variance">0.45</span></label>
+          <input class="ctrl-slider" type="range" id="rng-variance" min="0" max="1.0" step="0.05" value="0.45">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="sel-roof">Roof Style</label>
+          <select class="ctrl-select" id="sel-roof">
+            <option value="mansard">Mansard Slate</option>
+            <option value="zinc">Zinc Barrel</option>
+            <option value="gothic">Steep Gothic</option>
+            <option value="mixed" selected>Mixed Parisian</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Shop-to-Café Ratio <span class="ctrl-val" id="val-cafe">60%</span></label>
+          <input class="ctrl-slider" type="range" id="rng-cafe" min="0" max="100" step="5" value="60">
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Atrium (Ministry) -->
+    <div class="section" data-section="atrium">
+      <button class="section-head" type="button">
+        <span class="section-head-left"><span class="section-tag tag-atrium"></span>Atrium · 1990s Ministry</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="section-body">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Floor Count <span class="ctrl-val" id="val-floors">7</span></label>
+          <input class="ctrl-slider emerald" type="range" id="rng-floors" min="5" max="10" step="1" value="7">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Hall Length <span class="ctrl-val" id="val-length">76m</span></label>
+          <input class="ctrl-slider emerald" type="range" id="rng-length" min="48" max="112" step="4" value="76">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Fireplaces (Pairs) <span class="ctrl-val" id="val-fireplaces">8</span></label>
+          <input class="ctrl-slider emerald" type="range" id="rng-fireplaces" min="4" max="12" step="1" value="8">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="sel-tile">Tile Tone</label>
+          <select class="ctrl-select" id="sel-tile">
+            <option value="emerald" selected>Deep Emerald Glaze</option>
+            <option value="slate">Classic Slate Green</option>
+            <option value="teal">Imperial Teal</option>
+            <option value="oxblood">Oxblood &amp; Obsidian</option>
+            <option value="rose">Burnished Rose-Green</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Paper-Plane Memos <span class="ctrl-val" id="val-planes">48</span></label>
+          <input class="ctrl-slider emerald" type="range" id="rng-planes" min="0" max="120" step="4" value="48">
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. Atmosphere -->
+    <div class="section" data-section="atmosphere">
+      <button class="section-head" type="button">
+        <span class="section-head-left"><span class="section-tag tag-atmo"></span>Atmosphere</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="section-body">
+        <div class="ctrl-row">
+          <label class="ctrl-label" for="sel-mood">Time &amp; Weather</label>
+          <select class="ctrl-select" id="sel-mood">
+            <option value="dawn">Golden Dawn</option>
+            <option value="dusk" selected>Amber Dusk</option>
+            <option value="rain">Rainy Night</option>
+          </select>
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Fog Density <span class="ctrl-val" id="val-fog">0.42</span></label>
+          <input class="ctrl-slider" type="range" id="rng-fog" min="0" max="1.0" step="0.02" value="0.42">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Magic Particles <span class="ctrl-val" id="val-magic">1.15</span></label>
+          <input class="ctrl-slider emerald" type="range" id="rng-magic" min="0" max="2.0" step="0.05" value="1.15">
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. Lighting -->
+    <div class="section" data-section="lighting">
+      <button class="section-head" type="button">
+        <span class="section-head-left"><span class="section-tag tag-light"></span>Lighting</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="section-body">
+        <div class="ctrl-row">
+          <label class="ctrl-label">Exposure <span class="ctrl-val" id="val-exposure">1.22</span></label>
+          <input class="ctrl-slider" type="range" id="rng-exposure" min="0.5" max="2.2" step="0.02" value="1.22">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Ambient Fill <span class="ctrl-val" id="val-ambient">0.62</span></label>
+          <input class="ctrl-slider" type="range" id="rng-ambient" min="0.1" max="1.5" step="0.02" value="0.62">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Key Light Power <span class="ctrl-val" id="val-keypow">1.55</span></label>
+          <input class="ctrl-slider" type="range" id="rng-keypow" min="0.2" max="3.0" step="0.05" value="1.55">
+        </div>
+        <div class="ctrl-row">
+          <label class="ctrl-label">Key Light Height <span class="ctrl-val" id="val-keyh">36°</span></label>
+          <input class="ctrl-slider" type="range" id="rng-keyh" min="10" max="85" step="1" value="36">
+        </div>
+      </div>
+    </div>
+
+    <!-- 6. Camera -->
+    <div class="section" data-section="camera">
+      <button class="section-head" type="button">
+        <span class="section-head-left"><span class="section-tag tag-cam"></span>Camera</span>
+        <svg class="section-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div class="section-body">
+        <div class="seg-grid five">
+          <button class="seg-btn" data-cam="overhead" type="button" title="Overhead">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3"/></svg>
+            Over
+          </button>
+          <button class="seg-btn active" data-cam="orbit" type="button" title="Orbit">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-24 12 12)"/></svg>
+            Orbit
+          </button>
+          <button class="seg-btn" data-cam="walk" type="button" title="Street Walk">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20l6-16h4l6 16M7.5 14h9"/></svg>
+            Walk
+          </button>
+          <button class="seg-btn" data-cam="lookup" type="button" title="Atrium Look-Up">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+            Up
+          </button>
+          <button class="seg-btn" data-cam="tour" type="button" title="Auto Tour">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            Tour
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seed / Regenerate Footer -->
+  <div class="panel-footer">
+    <div class="seed-row">
+      <input class="seed-input" id="input-seed" type="text" value="1927" maxlength="16" aria-label="Random Seed" />
+      <button class="seed-btn" id="btn-rand-seed" type="button" title="Pick a random seed">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+        Random
+      </button>
+    </div>
+    <button class="btn-primary" id="btn-regenerate" type="button">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+      Regenerate World
+    </button>
+    <div class="footer-note">Non-commercial fan-inspired concept demo. All architecture, sculptures, signs, names &amp; textures are original and procedurally generated.</div>
+  </div>
+</aside>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     0. SAFETY CHECK & BOOTSTRAP
+  ========================================================================= */
+  if (typeof THREE === 'undefined' || typeof THREE.OrbitControls === 'undefined') {
+    const ov = document.getElementById('error-overlay');
+    ov.style.display = 'flex';
+    document.getElementById('error-message').textContent =
+      'Three.js (r128) or OrbitControls failed to load. Check internet connectivity or local script access.';
+    return;
+  }
+
+  /* =========================================================================
+     1. DETERMINISTIC SEEDED PRNG & HELPERS
+  ========================================================================= */
+  function hashSeed(input) {
+    const s = String(input ?? '1927').trim() || '1927';
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+  function createRng(seedValue) {
+    let a = hashSeed(seedValue) || 1;
+    return function next() {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function randRange(rng, min, max) { return min + (max - min) * rng(); }
+  function randInt(rng, min, max) { return Math.floor(randRange(rng, min, max + 0.9999)); }
+  function pick(rng, arr) { return arr[Math.floor(rng() * arr.length) % arr.length]; }
+  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+  function disposeGroup(group) {
+    const disposedGeo = new Set();
+    group.traverse(obj => {
+      if (obj.geometry && !disposedGeo.has(obj.geometry) && !obj.geometry.userData?.shared) {
+        disposedGeo.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        mats.forEach(m => {
+          if (m && !m.userData?.shared) m.dispose();
+        });
+      }
+    });
+    while (group.children.length) group.remove(group.children[0]);
+  }
+
+  /* =========================================================================
+     2. APPLICATION STATE & PARAMETERS
+  ========================================================================= */
+  const state = {
+    scene: 'paris',          // 'paris' | 'atrium' | 'cutaway'
+    seed: '1927',
+    // Paris Quarter
+    density: 0.78,
+    storeys: 5,
+    variance: 0.45,
+    roofStyle: 'mixed',      // 'mansard' | 'zinc' | 'gothic' | 'mixed'
+    cafeRatio: 60,           // 0..100 % shops converted/paired with cafés
+    // Ministry Atrium
+    floors: 7,
+    hallLength: 76,
+    fireplaces: 8,
+    tileTone: 'emerald',     // 'emerald' | 'slate' | 'teal' | 'oxblood' | 'rose'
+    paperPlanes: 48,
+    // Atmosphere
+    mood: 'dusk',            // 'dawn' | 'dusk' | 'rain'
+    fogDensity: 0.42,
+    magicIntensity: 1.15,
+    // Lighting
+    exposure: 1.22,
+    ambientFill: 0.62,
+    keyPower: 1.55,
+    keyHeight: 36,
+    // Camera
+    cameraPreset: 'orbit',
+    autoTour: false,
+    // Audio
+    audioEnabled: true
+  };
+
+  const MOOD_PRESETS = {
+    dawn: {
+      skyTop: 0x3f6491, skyMid: 0xc99686, skyHorizon: 0xf4cfa0,
+      fogParis: 0xd9b9a3, fogCutaway: 0x2a2f3d,
+      keyColor: 0xffd5a6, hemiSky: 0xdde6ff, hemiGround: 0x5c4638,
+      ambientBase: 0.85, keyBase: 1.8, sunAzimuth: 0.72, rain: 0,
+      lampBoost: 0.65, windowGlow: 0.55
+    },
+    dusk: {
+      skyTop: 0x16213d, skyMid: 0x48385c, skyHorizon: 0xd4855c,
+      fogParis: 0x2d2a3d, fogCutaway: 0x151a24,
+      keyColor: 0xffb87b, hemiSky: 0x6f84b8, hemiGround: 0x2f241f,
+      ambientBase: 0.62, keyBase: 1.35, sunAzimuth: 1.15, rain: 0,
+      lampBoost: 1.15, windowGlow: 1.05
+    },
+    rain: {
+      skyTop: 0x060a14, skyMid: 0x0d1729, skyHorizon: 0x1a2c42,
+      fogParis: 0x0c131f, fogCutaway: 0x090d14,
+      keyColor: 0x769fd4, hemiSky: 0x263854, hemiGround: 0x11151b,
+      ambientBase: 0.30, keyBase: 0.58, sunAzimuth: 1.85, rain: 1,
+      lampBoost: 1.85, windowGlow: 1.55
+    }
+  };
+
+  const TILE_TONES = {
+    emerald: { base: '#0f3d2e', hi: '#1b5f49', lo: '#072219', grout: '#05150f', accent: 0x1a5a44, fog: 0x091914, spec: 0.16 },
+    slate:   { base: '#213634', hi: '#32514e', lo: '#121f1e', grout: '#0a1212', accent: 0x2b4542, fog: 0x0c1415, spec: 0.22 },
+    teal:    { base: '#0d3f4d', hi: '#196578', lo: '#062029', grout: '#041419', accent: 0x145768, fog: 0x07171d, spec: 0.18 },
+    oxblood: { base: '#3d1920', hi: '#5f2832', lo: '#210c10', grout: '#120608', accent: 0x4b1f28, fog: 0x140b0e, spec: 0.19 },
+    rose:    { base: '#4a2b35', hi: '#6d414e', lo: '#193129', grout: '#0e1915', accent: 0x294a3c, fog: 0x121316, spec: 0.20, dual: true }
+  };
+
+  const ORIGINAL_SHOPS = [
+    { name: 'ATELIER DES CHARMS', sub: 'Objets Rares', color: '#e6b766', interior: 'books', tint: 0xffc66e },
+    { name: 'MAISON VESPER', sub: 'Horlogerie', color: '#f0cf8c', interior: 'clocks', tint: 0xffd788 },
+    { name: 'APOTHICAIRE VERDURE', sub: 'Élixirs Botaniques', color: '#69e5ab', interior: 'potions', tint: 0x62e8a4 },
+    { name: 'LIBRAIRIE DES ÉTOILES', sub: 'Manuscrits', color: '#f2c179', interior: 'books', tint: 0xffbe66 },
+    { name: 'CABINET DE L’ASTROLABE', sub: 'Cartes Célestes', color: '#a2d2ff', interior: 'curio', tint: 0x9bd2ff },
+    { name: 'SALON DES MIROIRS', sub: 'Optique & Verre', color: '#d8b4ff', interior: 'curio', tint: 0xd0a8ff },
+    { name: 'BOUTIQUE DU HIBOU', sub: 'Plumes & Encres', color: '#f4c77f', interior: 'books', tint: 0xffc975 },
+    { name: 'PÂTISSERIE CÉLESTE', sub: 'Salon de Thé', color: '#ffd39d', interior: 'bakery', tint: 0xffc482 },
+    { name: 'CAFÉ LUNE D’OR', sub: 'Brasserie · 1924', color: '#ffcb80', interior: 'cafe', tint: 0xffba63 },
+    { name: 'CAFÉ DES LANTERNES', sub: 'Terrasse Chauffée', color: '#ffd499', interior: 'cafe', tint: 0xffc272 },
+    { name: 'BISTRO DU CROISSANT', sub: 'Vins & Chocolat', color: '#f7b97c', interior: 'cafe', tint: 0xffad61 },
+    { name: 'TERRASSE DE MINUIT', sub: 'Café & Musique', color: '#e9c8ff', interior: 'cafe', tint: 0xffc27e }
+  ];
+
+  const FLAME_PALETTE = [
+    { name: 'Emerald Flame', hex: 0x24f090, core: 0xbaffde, light: 0x22e88a },
+    { name: 'Phoenix Gold', hex: 0xffa834, core: 0xfff0c0, light: 0xff9d2e },
+    { name: 'Violet Arcana', hex: 0xb55cff, core: 0xf2d9ff, light: 0xb155ff },
+    { name: 'Celestial Sapphire', hex: 0x38b6ff, core: 0xd4f2ff, light: 0x36a9ff }
+  ];
+
+  /* =========================================================================
+     3. PROCEDURAL WEB AUDIO SYNTH (ZERO EXTERNAL ASSETS)
+  ========================================================================= */
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!state.audioEnabled) return null;
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playSpellChime(type = 'shop') {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const notes = type === 'floo' ? [220, 329.6, 440, 659.2] : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type === 'floo' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.055);
+      osc.frequency.exponentialRampToValueAtTime(freq * (type === 'floo' ? 1.12 : 1.02), now + i * 0.055 + 0.55);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.055);
+      gain.gain.linearRampToValueAtTime(type === 'floo' ? 0.045 : 0.032, now + i * 0.055 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.055 + 0.72);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now + i * 0.055); osc.stop(now + i * 0.055 + 0.76);
+    });
+  }
+  function playTransitionWhoosh() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const bufLen = ctx.sampleRate * 1.4;
+    const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufLen; i++) data[i] = (Math.random() * 2 - 1) * 0.6;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.value = 2.6;
+    filter.frequency.setValueAtTime(180, now);
+    filter.frequency.exponentialRampToValueAtTime(1600, now + 0.65);
+    filter.frequency.exponentialRampToValueAtTime(240, now + 1.35);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.11, now + 0.52);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.38);
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start(now); src.stop(now + 1.4);
+    playSpellChime('floo');
+  }
+
+  /* =========================================================================
+     4. THREE.JS RENDERER, SCENE, CAMERA & CONTROLS
+  ========================================================================= */
+  const viewport = document.getElementById('viewport');
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = state.exposure;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  viewport.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x1b2133);
+  scene.fog = new THREE.FogExp2(0x2d2a3d, 0.0085);
+
+  const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.3, 620);
+  camera.position.set(5.8, 22.5, 34.5);
+
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.maxDistance = 240;
+  controls.minDistance = 3.5;
+  controls.maxPolarAngle = Math.PI * 0.495;
+  controls.target.set(-2.2, 5.4, -10);
+  controls.update();
+
+  /* One-shot camera lerp state — strictly cancelled on manual control! */
+  let camAnim = null;
+  controls.addEventListener('start', () => {
+    camAnim = null;
+    if (state.autoTour) {
+      state.autoTour = false;
+      syncCameraButtons('manual');
+    }
+  });
+
+  /* Sky dome shader (procedural Dawn/Dusk/Rainy Night gradient + subtle stars/glow) */
+  const skyGeo = new THREE.SphereGeometry(280, 32, 20);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(0x16213d) },
+      midColor: { value: new THREE.Color(0x48385c) },
+      horizonColor: { value: new THREE.Color(0xd4855c) },
+      starStrength: { value: 0.45 },
+      sunDir: { value: new THREE.Vector3(0.4, 0.25, -0.85).normalize() }
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 midColor;
+      uniform vec3 horizonColor;
+      uniform float starStrength;
+      uniform vec3 sunDir;
+      varying vec3 vWorldPos;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      void main() {
+        vec3 d = normalize(vWorldPos);
+        float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0);
+        float up = clamp(d.y, 0.0, 1.0);
+        vec3 col = mix(horizonColor, midColor, smoothstep(0.0, 0.26, up));
+        col = mix(col, topColor, smoothstep(0.20, 0.78, up));
+        float sunGlow = pow(max(dot(d, sunDir), 0.0), 12.0);
+        col += horizonColor * sunGlow * 0.42;
+        if (up > 0.14 && starStrength > 0.01) {
+          vec2 uv = floor(d.xz / (d.y + 0.25) * 115.0);
+          float st = hash(uv);
+          if (st > 0.9945) col += vec3(0.95, 0.92, 0.85) * starStrength * smoothstep(0.14, 0.55, up);
+        }
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `
+  });
+  const skyDome = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(skyDome);
+
+  /* Procedural PMREM Environment Maps (zero external HDRs) */
+  const pmremGen = new THREE.PMREMGenerator(renderer);
+  pmremGen.compileEquirectangularShader();
+
+  function buildProceduralEnv(mode) {
+    const es = new THREE.Scene();
+    const bg = mode === 'atrium' ? 0x0a1c17 : mode === 'cutaway' ? 0x151b26 : 0x26263a;
+    es.background = new THREE.Color(bg);
+    const panelGeo = new THREE.PlaneGeometry(18, 18);
+    const addPanel = (col, pos, rot, intensity = 1) => {
+      const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(intensity), side: THREE.DoubleSide });
+      const p = new THREE.Mesh(panelGeo, m);
+      p.position.set(...pos); p.rotation.set(...rot); es.add(p);
+    };
+    if (mode === 'atrium') {
+      // Rich dark emerald shadows + warm antique gold chandeliers so brass gleams truly GOLD!
+      addPanel(0x168058, [0, 2, -16], [0, 0, 0], 0.85);
+      addPanel(0x168058, [0, 2, 16], [0, 0, 0], 0.75);
+      addPanel(0xffbd55, [0, 14, 0], [Math.PI / 2, 0, 0], 2.4);
+      addPanel(0xd4963e, [-14, 8, 0], [0, Math.PI / 2, 0], 1.15);
+      addPanel(0xd4963e, [14, 8, 0], [0, -Math.PI / 2, 0], 1.15);
+      addPanel(0x0b2e21, [0, -12, 0], [-Math.PI / 2, 0, 0], 0.5);
+    } else {
+      addPanel(0xffbe7d, [-12, 8, -12], [0, 0.7, 0], 1.85);
+      addPanel(0x88b0f0, [10, 14, 6], [0.4, -0.8, 0], 1.25);
+      addPanel(0xffc980, [0, -6, 0], [-Math.PI / 2, 0, 0], 0.75);
+    }
+    const rt = pmremGen.fromScene(es, 0.04);
+    panelGeo.dispose();
+    return rt.texture;
+  }
+  const envParis = buildProceduralEnv('paris');
+  const envAtrium = buildProceduralEnv('atrium');
+  scene.environment = envParis;
+
+  /* Core Scene Lights */
+  const hemiLight = new THREE.HemisphereLight(0x6f84b8, 0x2f241f, 0.65);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xffb87b, 1.55);
+  keyLight.position.set(34, 42, 28);
+  keyLight.castShadow = true;
+  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.camera.near = 2;
+  keyLight.shadow.camera.far = 190;
+  const sd = 58;
+  keyLight.shadow.camera.left = -sd; keyLight.shadow.camera.right = sd;
+  keyLight.shadow.camera.top = sd; keyLight.shadow.camera.bottom = -sd;
+  keyLight.shadow.bias = -0.00045;
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0x6f96d1, 0.42);
+  fillLight.position.set(-38, 24, -26);
+  scene.add(fillLight);
+
+  /* World Root Groups */
+  const parisGroup = new THREE.Group();
+  const metroGroup = new THREE.Group();
+  const atriumGroup = new THREE.Group();
+  const cutawayBaseGroup = new THREE.Group();
+  const fxGroup = new THREE.Group();
+  scene.add(parisGroup, metroGroup, atriumGroup, cutawayBaseGroup, fxGroup);
+
+  /* Dynamic registries */
+  let interactables = [];
+  let flickeringLights = [];
+  let glowSprites = [];
+  let paperPlanesData = [];
+  let paperPlaneMeshes = [];
+  let waterUniforms = null;
+  let sculptureCore = null;
+  let sculptureRings = [];
+  let liftDials = [];
+  let flooFlames = [];
+  let activeSpells = [];
+  let ministryTileMats = [];
+  let cobbleMat = null;
+  let windowEmissiveMats = [];
+  let lampEmissiveMats = [];
+  let shopCounter = 0;
+
+  /* =========================================================================
+     5. PROCEDURAL CANVAS TEXTURES LIBRARY (ALL GENERATED IN CODE)
+  ========================================================================= */
+  const TEX = {};
+
+  function makeCanvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return [c, c.getContext('2d')];
+  }
+  function toTex(c, rx = 1, ry = 1, srgb = true) {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    if (srgb) t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  function initStaticTextures() {
+    // 1. Soft radial glow sprite
+    {
+      const [c, g] = makeCanvas(128, 128);
+      const gr = g.createRadialGradient(64, 64, 2, 64, 64, 62);
+      gr.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+      gr.addColorStop(0.28, 'rgba(255,248,225,0.62)');
+      gr.addColorStop(0.62, 'rgba(255,220,165,0.18)');
+      gr.addColorStop(1.0, 'rgba(255,200,140,0.0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      TEX.glow = toTex(c, 1, 1, true);
+      TEX.glow.wrapS = TEX.glow.wrapT = THREE.ClampToEdgeWrapping;
+    }
+
+    // 2. Parisian cobblestone albedo + bump + roughness
+    {
+      const [ca, ga] = makeCanvas(512, 512);
+      const [cb, gb] = makeCanvas(512, 512);
+      const [cr, gr] = makeCanvas(512, 512);
+      ga.fillStyle = '#2b2826'; ga.fillRect(0, 0, 512, 512);
+      gb.fillStyle = '#181818'; gb.fillRect(0, 0, 512, 512);
+      gr.fillStyle = '#c8c8c8'; gr.fillRect(0, 0, 512, 512);
+      const rng = createRng('cobble-base');
+      const rows = 16, rh = 512 / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh;
+        const offset = (r % 2) * 18;
+        let x = -offset;
+        while (x < 512) {
+          const w = 28 + rng() * 18;
+          const v = 64 + Math.floor(rng() * 34);
+          const warm = Math.floor(rng() * 10);
+          ga.fillStyle = `rgb(${v + warm}, ${v + warm * 0.55}, ${v - 2})`;
+          gb.fillStyle = `rgb(${155 + Math.floor(rng() * 80)},${155 + Math.floor(rng() * 80)},${155 + Math.floor(rng() * 80)})`;
+          const rr = 135 + Math.floor(rng() * 65);
+          gr.fillStyle = `rgb(${rr},${rr},${rr})`;
+          const pad = 2.6;
+          ga.beginPath(); ga.roundRect(x + pad, y + pad, w - pad * 2, rh - pad * 2, 5); ga.fill();
+          gb.beginPath(); gb.roundRect(x + pad, y + pad, w - pad * 2, rh - pad * 2, 5); gb.fill();
+          gr.beginPath(); gr.roundRect(x + pad, y + pad, w - pad * 2, rh - pad * 2, 5); gr.fill();
+          x += w;
+        }
+      }
+      // Subtle damp sheen patches
+      for (let i = 0; i < 6; i++) {
+        const px = rng() * 512, py = rng() * 512, pr = 40 + rng() * 75;
+        const pg = gr.createRadialGradient(px, py, 6, px, py, pr);
+        pg.addColorStop(0, 'rgba(26,26,26,0.72)'); pg.addColorStop(1, 'rgba(26,26,26,0)');
+        gr.fillStyle = pg; gr.beginPath(); gr.arc(px, py, pr, 0, Math.PI * 2); gr.fill();
+      }
+      TEX.cobble = toTex(ca, 18, 18, true);
+      TEX.cobbleBump = toTex(cb, 18, 18, false);
+      TEX.cobbleRough = toTex(cr, 18, 18, false);
+    }
+
+    // 3. Limestone Haussmann ashlar
+    {
+      const [c, g] = makeCanvas(512, 512);
+      const [cb, gb] = makeCanvas(512, 512);
+      const rng = createRng('limestone');
+      g.fillStyle = '#d8ccb4'; g.fillRect(0, 0, 512, 512);
+      gb.fillStyle = '#d8d8d8'; gb.fillRect(0, 0, 512, 512);
+      const rows = 12, rh = 512 / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh;
+        const cols = 4, cw = 512 / cols, ox = (r % 2) * (cw * 0.5);
+        for (let cl = -1; cl <= cols; cl++) {
+          const x = cl * cw + ox;
+          const d = Math.floor((rng() - 0.5) * 16);
+          g.fillStyle = `rgb(${214 + d},${201 + d},${176 + d})`;
+          g.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+          gb.fillStyle = `rgb(${195 + d},${195 + d},${195 + d})`;
+          gb.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+        }
+        g.fillStyle = 'rgba(110,98,80,0.28)'; g.fillRect(0, y, 512, 2);
+        gb.fillStyle = '#686868'; gb.fillRect(0, y, 512, 2);
+      }
+      // Faint weathering grime streaks
+      for (let i = 0; i < 160; i++) {
+        g.fillStyle = `rgba(92,80,62,${rng() * 0.045})`;
+        g.fillRect(rng() * 512, rng() * 512, 3 + rng() * 14, 18 + rng() * 55);
+      }
+      TEX.limestone = toTex(c, 1, 1, true);
+      TEX.limestoneBump = toTex(cb, 1, 1, false);
+    }
+
+    // 4. Mansard Slate / Zinc Roof
+    {
+      const [c, g] = makeCanvas(256, 256);
+      const [cb, gb] = makeCanvas(256, 256);
+      g.fillStyle = '#33404f'; g.fillRect(0, 0, 256, 256);
+      gb.fillStyle = '#a0a0a0'; gb.fillRect(0, 0, 256, 256);
+      const rng = createRng('slate');
+      for (let y = 0; y < 256; y += 16) {
+        const off = ((y / 16) % 2) * 12;
+        for (let x = -12; x < 268; x += 24) {
+          const d = Math.floor((rng() - 0.5) * 18);
+          g.fillStyle = `rgb(${48 + d},${60 + d},${75 + d})`;
+          g.fillRect(x + off + 1, y + 1, 22, 14);
+          gb.fillStyle = `rgb(${180 + d},${180 + d},${180 + d})`;
+          gb.fillRect(x + off + 1, y + 1, 22, 14);
+        }
+      }
+      TEX.slate = toTex(c, 2, 1, true);
+      TEX.slateBump = toTex(cb, 2, 1, false);
+
+      const [cz, gz] = makeCanvas(256, 256);
+      gz.fillStyle = '#5f6f7b'; gz.fillRect(0, 0, 256, 256);
+      for (let x = 0; x < 256; x += 16) {
+        gz.fillStyle = 'rgba(255,255,255,0.13)'; gz.fillRect(x, 0, 2, 256);
+        gz.fillStyle = 'rgba(0,0,0,0.22)'; gz.fillRect(x + 2, 0, 2, 256);
+      }
+      TEX.zinc = toTex(cz, 2, 1, true);
+    }
+
+    // 5. Circus Striped Canopy (crimson & aged cream-gold)
+    {
+      const [c, g] = makeCanvas(512, 256);
+      const stripes = 12, sw = 512 / stripes;
+      for (let i = 0; i < stripes; i++) {
+        g.fillStyle = i % 2 === 0 ? '#7f1f27' : '#e6d3ad';
+        g.fillRect(i * sw, 0, sw, 256);
+        g.fillStyle = '#c89b49';
+        g.fillRect(i * sw, 0, 2.5, 256);
+      }
+      const vg = g.createLinearGradient(0, 0, 0, 256);
+      vg.addColorStop(0, 'rgba(0,0,0,0.34)');
+      vg.addColorStop(0.5, 'rgba(0,0,0,0.0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.42)');
+      g.fillStyle = vg; g.fillRect(0, 0, 512, 256);
+      TEX.circus = toTex(c, 1, 1, true);
+    }
+
+    // 6. Awning stripes (burgundy/cream & forest/cream & navy/gold)
+    TEX.awnings = [
+      ['#78242b', '#efe0c2'],
+      ['#1f4d3b', '#ede0c2'],
+      ['#243652', '#ebd4a2']
+    ].map(([c1, c2]) => {
+      const [c, g] = makeCanvas(128, 64);
+      for (let x = 0; x < 128; x += 16) {
+        g.fillStyle = (x / 16) % 2 === 0 ? c1 : c2;
+        g.fillRect(x, 0, 16, 64);
+      }
+      g.fillStyle = 'rgba(0,0,0,0.2)'; g.fillRect(0, 52, 128, 12);
+      return toTex(c, 2, 1, true);
+    });
+
+    // 7. Lit Parisian Shopfront Interior textures
+    TEX.shopInteriors = {};
+    ['books', 'potions', 'clocks', 'curio', 'bakery', 'cafe'].forEach(kind => {
+      const [c, g] = makeCanvas(256, 192);
+      const bg = g.createLinearGradient(0, 0, 0, 192);
+      if (kind === 'potions') {
+        bg.addColorStop(0, '#0f2b22'); bg.addColorStop(0.6, '#1c4d3a'); bg.addColorStop(1, '#322217');
+      } else if (kind === 'cafe') {
+        bg.addColorStop(0, '#3a1f12'); bg.addColorStop(0.55, '#8c4c24'); bg.addColorStop(1, '#4a2915');
+      } else {
+        bg.addColorStop(0, '#2a1810'); bg.addColorStop(0.62, '#694021'); bg.addColorStop(1, '#261710');
+      }
+      g.fillStyle = bg; g.fillRect(0, 0, 256, 192);
+      const rng = createRng('shop-' + kind);
+      // Warm hanging lamp glow
+      const lamp = g.createRadialGradient(128, 42, 6, 128, 62, 130);
+      lamp.addColorStop(0, kind === 'potions' ? 'rgba(130,255,195,0.85)' : 'rgba(255,222,148,0.92)');
+      lamp.addColorStop(0.5, kind === 'potions' ? 'rgba(40,180,120,0.34)' : 'rgba(255,168,78,0.36)');
+      lamp.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = lamp; g.fillRect(0, 0, 256, 192);
+      // Shelves & goods
+      for (let s = 0; s < 3; s++) {
+        const sy = 56 + s * 42;
+        g.fillStyle = '#23160f'; g.fillRect(14, sy, 228, 7);
+        for (let x = 22; x < 228; x += 14 + rng() * 14) {
+          if (kind === 'potions') {
+            const pc = pick(rng, ['#4ff5aa', '#ffd166', '#6ec6ff', '#e08cff', '#ff7b7b']);
+            g.fillStyle = pc; g.globalAlpha = 0.85;
+            g.beginPath(); g.arc(x + 5, sy - 8, 5 + rng() * 4, 0, Math.PI * 2); g.fill();
+            g.fillRect(x + 3, sy - 18, 4, 8); g.globalAlpha = 1;
+          } else if (kind === 'clocks') {
+            g.strokeStyle = '#f2cc7c'; g.lineWidth = 2;
+            g.beginPath(); g.arc(x + 8, sy - 14, 10, 0, Math.PI * 2); g.fillStyle = '#f8ecd0'; g.fill(); g.stroke();
+          } else if (kind === 'books') {
+            g.fillStyle = pick(rng, ['#6e1f27', '#1f4238', '#233252', '#8f6027', '#5a2d54']);
+            g.fillRect(x, sy - (16 + rng() * 14), 7 + rng() * 5, 22);
+          } else if (kind === 'bakery') {
+            g.fillStyle = pick(rng, ['#e8ab62', '#f7d89c', '#c97c38']);
+            g.beginPath(); g.ellipse(x + 7, sy - 5, 8, 5, 0, 0, Math.PI * 2); g.fill();
+          } else if (kind === 'cafe') {
+            g.fillStyle = 'rgba(255,228,175,0.85)';
+            g.beginPath(); g.arc(x + 5, sy - 10, 3, 0, Math.PI * 2); g.fill();
+          } else {
+            g.fillStyle = pick(rng, ['#e5be6d', '#9ad4ff', '#d6a4ff']);
+            g.fillRect(x, sy - 16, 10, 14);
+          }
+        }
+      }
+      // Mullion dark window frame
+      g.strokeStyle = '#181310'; g.lineWidth = 8;
+      g.strokeRect(0, 0, 256, 192);
+      g.lineWidth = 5;
+      g.beginPath(); g.moveTo(85, 0); g.lineTo(85, 192); g.moveTo(171, 0); g.lineTo(171, 192);
+      g.moveTo(0, 62); g.lineTo(256, 62); g.stroke();
+      TEX.shopInteriors[kind] = toTex(c, 1, 1, true);
+    });
+
+    // 8. White Beveled Métro Station Tile (classic Paris subway!)
+    {
+      const [c, g] = makeCanvas(512, 512);
+      const [cb, gb] = makeCanvas(512, 512);
+      g.fillStyle = '#cfcac2'; g.fillRect(0, 0, 512, 512);
+      gb.fillStyle = '#383838'; gb.fillRect(0, 0, 512, 512);
+      const rows = 16, rh = 512 / rows, cols = 8, cw = 512 / cols;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, off = (r % 2) * (cw * 0.5);
+        for (let cl = -1; cl <= cols; cl++) {
+          const x = cl * cw + off;
+          const tg = g.createLinearGradient(x, y, x, y + rh);
+          tg.addColorStop(0, '#fbfaf7'); tg.addColorStop(0.5, '#f0ede7'); tg.addColorStop(1, '#ddd9d1');
+          g.fillStyle = tg; g.fillRect(x + 2, y + 2, cw - 4, rh - 4);
+          gb.fillStyle = '#efefef'; gb.fillRect(x + 3, y + 3, cw - 6, rh - 6);
+        }
+      }
+      // Subtle classic dark green horizontal trim band
+      g.fillStyle = '#1b5e43'; g.fillRect(0, 448, 512, 24);
+      g.fillStyle = '#c89b49'; g.fillRect(0, 444, 512, 4); g.fillRect(0, 472, 512, 4);
+      TEX.metroWhite = toTex(c, 4, 2, true);
+      TEX.metroWhiteBump = toTex(cb, 4, 2, false);
+    }
+
+    // 9. Ministry Obsidian & Emerald Checkered Polished Marble Floor
+    {
+      const [c, g] = makeCanvas(512, 512);
+      const [cr, gr] = makeCanvas(512, 512);
+      const cells = 4, cs = 512 / cells;
+      const rng = createRng('marble');
+      for (let y = 0; y < cells; y++) {
+        for (let x = 0; x < cells; x++) {
+          const alt = (x + y) % 2 === 0;
+          g.fillStyle = alt ? '#070b0a' : '#0d1d17';
+          g.fillRect(x * cs, y * cs, cs, cs);
+          gr.fillStyle = alt ? '#1d1d1d' : '#2d2d2d';
+          gr.fillRect(x * cs, y * cs, cs, cs);
+          // Delicate marble veining
+          g.strokeStyle = alt ? 'rgba(130,175,155,0.14)' : 'rgba(205,175,105,0.15)';
+          g.lineWidth = 1.2;
+          g.beginPath();
+          let vx = x * cs + rng() * cs * 0.4, vy = y * cs;
+          g.moveTo(vx, vy);
+          for (let s = 0; s < 4; s++) {
+            vx += rng() * 30 - 6; vy += cs / 4;
+            g.lineTo(vx, vy);
+          }
+          g.stroke();
+          g.strokeStyle = 'rgba(0,0,0,0.65)'; g.lineWidth = 2;
+          g.strokeRect(x * cs, y * cs, cs, cs);
+        }
+      }
+      TEX.marbleFloor = toTex(c, 5, 11, true);
+      TEX.marbleRough = toTex(cr, 5, 11, false);
+    }
+
+    // 10. Ministry Glazed Tile Bump Map (shared across tone presets)
+    {
+      const [cb, gb] = makeCanvas(512, 512);
+      gb.fillStyle = '#202020'; gb.fillRect(0, 0, 512, 512);
+      const rows = 16, rh = 512 / rows, cols = 8, cw = 512 / cols;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, off = (r % 2) * (cw * 0.5);
+        for (let cl = -1; cl <= cols; cl++) {
+          const x = cl * cw + off;
+          gb.fillStyle = '#f2f2f2'; gb.fillRect(x + 3, y + 3, cw - 6, rh - 6);
+        }
+      }
+      TEX.ministryTileBump = toTex(cb, 3, 2, false);
+      TEX.ministryTileCache = {};
+    }
+
+    // 11. Stacked Office Window Interior Texture
+    {
+      const [c, g] = makeCanvas(256, 256);
+      const gr = g.createLinearGradient(0, 0, 0, 256);
+      gr.addColorStop(0, '#1a2824'); gr.addColorStop(0.55, '#4c462e'); gr.addColorStop(1, '#22211a');
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+      // Warm desk lamp bloom
+      const lg = g.createRadialGradient(128, 170, 8, 128, 155, 118);
+      lg.addColorStop(0, 'rgba(255,220,130,0.92)'); lg.addColorStop(0.5, 'rgba(255,175,70,0.34)'); lg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = lg; g.fillRect(0, 0, 256, 256);
+      // Bookshelves silhouette
+      g.fillStyle = 'rgba(14,18,16,0.68)';
+      g.fillRect(20, 42, 48, 180); g.fillRect(190, 56, 46, 170);
+      // Filing cabinet & seated silhouette hints
+      g.fillRect(76, 198, 104, 48);
+      g.strokeStyle = '#0d1411'; g.lineWidth = 10;
+      g.strokeRect(0, 0, 256, 256);
+      g.lineWidth = 6;
+      g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 256); g.moveTo(0, 128); g.lineTo(256, 128); g.stroke();
+      TEX.officeWin = toTex(c, 1, 1, true);
+    }
+
+    // 12. Original Signboard generator
+    TEX.makeSign = (title, sub, accentHex, darkBg = '#14201b') => {
+      const [c, g] = makeCanvas(512, 128);
+      g.fillStyle = darkBg; g.fillRect(0, 0, 512, 128);
+      g.strokeStyle = accentHex; g.lineWidth = 5;
+      g.strokeRect(8, 8, 496, 112);
+      g.lineWidth = 1.8; g.strokeRect(16, 16, 480, 96);
+      g.fillStyle = accentHex;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 28px Georgia, "Times New Roman", serif';
+      g.fillText(title, 256, sub ? 52 : 66);
+      if (sub) {
+        g.font = 'italic 18px Georgia, "Times New Roman", serif';
+        g.fillStyle = 'rgba(245,235,212,0.84)';
+        g.fillText(sub, 256, 86);
+      }
+      const t = toTex(c, 1, 1, true);
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      return t;
+    };
+
+    // 13. Original Circus Poster Texture
+    {
+      const [c, g] = makeCanvas(256, 384);
+      const gr = g.createLinearGradient(0, 0, 0, 384);
+      gr.addColorStop(0, '#161b2e'); gr.addColorStop(1, '#581920');
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 384);
+      g.strokeStyle = '#e0b366'; g.lineWidth = 6; g.strokeRect(12, 12, 232, 360);
+      g.fillStyle = '#f2cb7c'; g.beginPath(); g.arc(128, 175, 58, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#161b2e'; g.beginPath(); g.arc(148, 165, 48, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#ffd991'; g.lineWidth = 2;
+      g.beginPath(); g.ellipse(128, 185, 86, 22, -0.25, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#f6dfb0'; g.textAlign = 'center';
+      g.font = 'bold 24px Georgia, serif'; g.fillText('CIRQUE DE', 128, 66);
+      g.font = 'bold 30px Georgia, serif'; g.fillText('LA LUNE', 128, 102);
+      g.font = 'italic 16px Georgia, serif'; g.fillText('ILLUSIONS · 1927', 128, 326);
+      TEX.circusPoster = toTex(c, 1, 1, true);
+      TEX.circusPoster.wrapS = TEX.circusPoster.wrapT = THREE.ClampToEdgeWrapping;
+    }
+
+    // 14. Haussmann Upper Apartment Window Texture
+    {
+      const [c, g] = makeCanvas(128, 256);
+      g.fillStyle = '#2a2a36'; g.fillRect(0, 0, 128, 256);
+      const gl = g.createLinearGradient(0, 0, 0, 256);
+      gl.addColorStop(0, 'rgba(255,212,135,0.88)');
+      gl.addColorStop(0.65, 'rgba(245,172,92,0.58)');
+      gl.addColorStop(1, 'rgba(92,62,40,0.6)');
+      g.fillStyle = gl; g.fillRect(10, 10, 108, 236);
+      g.strokeStyle = '#2e2b27'; g.lineWidth = 6; g.strokeRect(6, 6, 116, 244);
+      g.lineWidth = 4;
+      g.beginPath(); g.moveTo(64, 0); g.lineTo(64, 256);
+      g.moveTo(0, 86); g.lineTo(128, 86); g.moveTo(0, 170); g.lineTo(128, 170); g.stroke();
+      TEX.aptWinLit = toTex(c, 1, 1, true);
+      TEX.aptWinLit.wrapS = TEX.aptWinLit.wrapT = THREE.ClampToEdgeWrapping;
+
+      const [c2, g2] = makeCanvas(128, 256);
+      const gd = g2.createLinearGradient(0, 0, 128, 256);
+      gd.addColorStop(0, '#364860'); gd.addColorStop(0.5, '#1d2736'); gd.addColorStop(1, '#26232e');
+      g2.fillStyle = gd; g2.fillRect(0, 0, 128, 256);
+      g2.strokeStyle = '#2e2b27'; g2.lineWidth = 6; g2.strokeRect(6, 6, 116, 244);
+      g2.lineWidth = 4;
+      g2.beginPath(); g2.moveTo(64, 0); g2.lineTo(64, 256);
+      g2.moveTo(0, 86); g2.lineTo(128, 86); g2.moveTo(0, 170); g2.lineTo(128, 170); g2.stroke();
+      TEX.aptWinDark = toTex(c2, 1, 1, true);
+      TEX.aptWinDark.wrapS = TEX.aptWinDark.wrapT = THREE.ClampToEdgeWrapping;
+    }
+
+    // 15. Original Clock/Lift Dial Texture
+    {
+      const [c, g] = makeCanvas(256, 256);
+      g.fillStyle = '#121a16'; g.beginPath(); g.arc(128, 128, 122, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#d9ae5e'; g.lineWidth = 10; g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.stroke();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        g.strokeStyle = '#f0cc7c'; g.lineWidth = i % 3 === 0 ? 5 : 2.5;
+        g.beginPath();
+        g.moveTo(128 + Math.cos(a) * 84, 128 + Math.sin(a) * 84);
+        g.lineTo(128 + Math.cos(a) * 102, 128 + Math.sin(a) * 102);
+        g.stroke();
+      }
+      g.fillStyle = '#29e393'; g.beginPath(); g.arc(128, 128, 10, 0, Math.PI * 2); g.fill();
+      TEX.dial = toTex(c, 1, 1, true);
+      TEX.dial.wrapS = TEX.dial.wrapT = THREE.ClampToEdgeWrapping;
+    }
+  }
+
+  function getMinistryTileTexture(toneKey) {
+    if (TEX.ministryTileCache[toneKey]) return TEX.ministryTileCache[toneKey];
+    const t = TILE_TONES[toneKey] || TILE_TONES.emerald;
+    const [c, g] = makeCanvas(512, 512);
+    g.fillStyle = t.grout; g.fillRect(0, 0, 512, 512);
+    const rng = createRng('tile-' + toneKey);
+    const rows = 16, rh = 512 / rows, cols = 8, cw = 512 / cols;
+    for (let r = 0; r < rows; r++) {
+      const y = r * rh, off = (r % 2) * (cw * 0.5);
+      for (let cl = -1; cl <= cols; cl++) {
+        const x = cl * cw + off;
+        const useAlt = t.dual && r > 11;
+        const tg = g.createLinearGradient(x, y, x, y + rh);
+        const hi = useAlt ? '#295747' : t.hi;
+        const base = useAlt ? '#17382d' : t.base;
+        const lo = useAlt ? '#0b1e18' : t.lo;
+        tg.addColorStop(0, rng() > 0.35 ? hi : base);
+        tg.addColorStop(0.55, base);
+        tg.addColorStop(1, lo);
+        g.fillStyle = tg; g.fillRect(x + 2.4, y + 2.4, cw - 4.8, rh - 4.8);
+      }
+    }
+    // Classic gilded pinstripe dado line
+    g.fillStyle = '#c89b49'; g.fillRect(0, 382, 512, 5);
+    g.fillStyle = 'rgba(200,155,73,0.45)'; g.fillRect(0, 392, 512, 2);
+    const tex = toTex(c, 3, 2, true);
+    TEX.ministryTileCache[toneKey] = tex;
+    return tex;
+  }
+
+  initStaticTextures();
+
+  /* Helper: additive glow sprite */
+  function makeGlowSprite(color, scale, opacity = 0.72) {
+    const mat = new THREE.SpriteMaterial({
+      map: TEX.glow, color, transparent: true, opacity,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const sp = new THREE.Sprite(mat);
+    sp.scale.set(scale, scale, 1);
+    glowSprites.push({ sprite: sp, baseScale: scale, baseOpacity: opacity });
+    return sp;
+  }
+
+  /* Helper: create flickering flame cluster */
+  function makeFlameCluster(hex, coreHex, scale = 1.0) {
+    const g = new THREE.Group();
+    const outerGeo = new THREE.ConeGeometry(0.65 * scale, 2.1 * scale, 7);
+    const outerMat = new THREE.MeshBasicMaterial({
+      color: hex, transparent: true, opacity: 0.78,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const coreGeo = new THREE.ConeGeometry(0.36 * scale, 1.35 * scale, 6);
+    const coreMat = new THREE.MeshBasicMaterial({
+      color: coreHex, transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const parts = [];
+    for (let i = 0; i < 4; i++) {
+      const m = new THREE.Mesh(outerGeo, outerMat);
+      const a = (i / 4) * Math.PI * 2;
+      m.position.set(Math.cos(a) * 0.28 * scale, 0.95 * scale, Math.sin(a) * 0.16 * scale);
+      m.scale.set(0.75 + (i % 2) * 0.28, 0.8 + (i % 3) * 0.25, 0.75);
+      g.add(m); parts.push(m);
+    }
+    const core = new THREE.Mesh(coreGeo, coreMat);
+    core.position.y = 0.65 * scale;
+    g.add(core);
+    const sprite = makeGlowSprite(hex, 3.6 * scale, 0.44);
+    sprite.position.y = 1.2 * scale;
+    g.add(sprite);
+    const entry = { group: g, outerMat, coreMat, sprite, parts, core, baseScale: scale, colorIndex: 0, surge: 0, phase: Math.random() * 10 };
+    flooFlames.push(entry);
+    return entry;
+  }
+
+  /* =========================================================================
+     6. WORLD BUILDER: 1920s PARIS QUARTER (PLACE CACHÉE-INSPIRED, ORIGINAL)
+  ========================================================================= */
+  function buildParisQuarter(isCutaway = false) {
+    disposeGroup(parisGroup);
+    const rng = createRng(state.seed + '|paris');
+    const isRain = state.mood === 'rain';
+
+    // Ground cobblestone expanse (fills viewport in Paris mode; neatly inset on dark plinth in Cutaway!)
+    const groundSize = isCutaway ? 60 : 185;
+    cobbleMat = new THREE.MeshStandardMaterial({
+      map: TEX.cobble, bumpMap: TEX.cobbleBump, bumpScale: 0.16,
+      roughnessMap: TEX.cobbleRough, roughness: isRain ? 0.28 : 0.78, metalness: isRain ? 0.30 : 0.05
+    });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), cobbleMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = isCutaway ? 0.06 : 0;
+    ground.receiveShadow = true;
+    parisGroup.add(ground);
+
+    // Subtle stone square paving & curb circle in Place des Lanternes (z = -6)
+    const stoneMat = new THREE.MeshStandardMaterial({
+      map: TEX.limestone, bumpMap: TEX.limestoneBump, bumpScale: 0.08,
+      color: 0xdccfb8, roughness: 0.85, metalness: 0.04
+    });
+    const darkIronMat = new THREE.MeshStandardMaterial({ color: 0x1e2226, roughness: 0.42, metalness: 0.82 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd6aa59, roughness: 0.28, metalness: 0.88 });
+    const zincMat = new THREE.MeshStandardMaterial({ map: TEX.zinc, roughness: 0.48, metalness: 0.65 });
+    const slateMat = new THREE.MeshStandardMaterial({ map: TEX.slate, bumpMap: TEX.slateBump, bumpScale: 0.08, roughness: 0.56, metalness: 0.28 });
+    const gothicRoofMat = new THREE.MeshStandardMaterial({ color: 0x262e3a, roughness: 0.52, metalness: 0.42 });
+    const copperDomeMat = new THREE.MeshStandardMaterial({ color: 0x4b7e73, roughness: 0.44, metalness: 0.55 });
+    const creamDomeMat = new THREE.MeshStandardMaterial({ color: 0xe2d8c5, roughness: 0.76, metalness: 0.06 });
+
+    const plazaRing = new THREE.Mesh(new THREE.CylinderGeometry(11.6, 12.0, 0.14, 32), stoneMat);
+    plazaRing.position.set(0, 0.07, -5);
+    plazaRing.receiveShadow = true;
+    parisGroup.add(plazaRing);
+
+    const innerPlaza = new THREE.Mesh(new THREE.CylinderGeometry(10.2, 10.2, 0.18, 32), cobbleMat);
+    innerPlaza.position.set(0, 0.09, -5);
+    innerPlaza.receiveShadow = true;
+    parisGroup.add(innerPlaza);
+
+    // Sidewalk strips flanking main boulevard
+    const makeSidewalk = (x, z, w, d) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26, d), stoneMat);
+      m.position.set(x, 0.13, z);
+      m.receiveShadow = true;
+      parisGroup.add(m);
+    };
+    makeSidewalk(-10.5, 10, 4.4, 24);
+    makeSidewalk(10.5, 10, 4.4, 24);
+    makeSidewalk(-15.5, -18, 6.2, 22);
+    makeSidewalk(15.5, -18, 6.2, 22);
+
+    // Central Square Original Astrolabe Fountain / Lantern Monument
+    const mon = new THREE.Group();
+    mon.position.set(0, 0.18, -5);
+    const basin = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.3, 0.82, 8), stoneMat);
+    basin.position.y = 0.41; basin.castShadow = true; basin.receiveShadow = true;
+    mon.add(basin);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.22, 8, 8), stoneMat);
+    rim.rotation.x = Math.PI / 2; rim.position.y = 0.86;
+    mon.add(rim);
+    const waterDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(2.75, 24),
+      new THREE.MeshStandardMaterial({ color: 0x1b4f54, roughness: 0.12, metalness: 0.6, emissive: 0x0b2a2e, emissiveIntensity: 0.4 })
+    );
+    waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 0.72;
+    mon.add(waterDisc);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.95, 2.3, 8), stoneMat);
+    plinth.position.y = 1.65; plinth.castShadow = true; mon.add(plinth);
+    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.07, 10, 32), brassMat);
+    ring1.position.y = 3.65; ring1.rotation.set(0.45, 0.3, 0); mon.add(ring1);
+    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.06, 10, 32), brassMat);
+    ring2.position.y = 3.65; ring2.rotation.set(-0.6, 0.9, 0.3); mon.add(ring2);
+    const orbMat = new THREE.MeshBasicMaterial({ color: 0xffe4a0 });
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), orbMat);
+    orb.position.y = 3.65; mon.add(orb);
+    const monGlow = makeGlowSprite(0xffcb70, 5.2, 0.75);
+    monGlow.position.y = 3.65; mon.add(monGlow);
+    sculptureRings.push({ mesh: ring1, speed: 0.32, axis: 'y' }, { mesh: ring2, speed: -0.45, axis: 'x' });
+    const monLight = new THREE.PointLight(0xffb860, 2.2, 22, 1.8);
+    monLight.position.y = 4.0; mon.add(monLight);
+    flickeringLights.push({ light: monLight, base: 2.2, amp: 0.16, phase: 1.2, category: 'lamp' });
+    parisGroup.add(mon);
+
+    // Grand Arched Entrance ("Porte des Corbeaux") at z = +22
+    const archGroup = new THREE.Group();
+    archGroup.position.set(0, 0, isCutaway ? 19 : 22);
+    const pierGeo = new THREE.BoxGeometry(5.6, 11.5, 4.4);
+    const leftPier = new THREE.Mesh(pierGeo, stoneMat);
+    leftPier.position.set(-6.6, 5.75, 0); leftPier.castShadow = true; leftPier.receiveShadow = true;
+    const rightPier = leftPier.clone(); rightPier.position.x = 6.6;
+    archGroup.add(leftPier, rightPier);
+    // Arch lintel & pediment attic
+    const entab = new THREE.Mesh(new THREE.BoxGeometry(19.6, 3.6, 5.0), stoneMat);
+    entab.position.set(0, 12.2, 0); entab.castShadow = true; archGroup.add(entab);
+    const attic = new THREE.Mesh(new THREE.BoxGeometry(17.8, 2.2, 4.2), stoneMat);
+    attic.position.set(0, 15.0, 0); attic.castShadow = true; archGroup.add(attic);
+    // Curved arch voussoir
+    const voussoir = new THREE.Mesh(new THREE.TorusGeometry(4.0, 0.72, 10, 24, Math.PI), stoneMat);
+    voussoir.position.set(0, 7.6, 0); voussoir.scale.set(1, 1, 2.6); archGroup.add(voussoir);
+    // Original gilded crest plaque
+    const archSignTex = TEX.makeSign('QUARTIER CACHÉ', 'PASSAGE DES LANTERNES · 1927', '#e8be6e', '#262320');
+    const archSign = new THREE.Mesh(new THREE.PlaneGeometry(8.8, 2.1), new THREE.MeshStandardMaterial({ map: archSignTex, roughness: 0.45, metalness: 0.35 }));
+    archSign.position.set(0, 12.3, 2.55); archGroup.add(archSign);
+    const archSignBack = archSign.clone(); archSignBack.position.z = -2.55; archSignBack.rotation.y = Math.PI; archGroup.add(archSignBack);
+    // Wrought-iron top railing & flanking lanterns
+    [-8.5, -4.4, 4.4, 8.5].forEach(lx => {
+      const finial = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.8, 6), brassMat);
+      finial.position.set(lx, 17.0, 0); archGroup.add(finial);
+    });
+    [-3.7, 3.7].forEach(lx => {
+      const l = new THREE.Mesh(new THREE.SphereGeometry(0.45, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffd284 }));
+      l.position.set(lx, 6.4, 2.55); archGroup.add(l);
+      lampEmissiveMats.push(l.material);
+      const sp = makeGlowSprite(0xffbe64, 4.0, 0.7);
+      sp.position.copy(l.position); archGroup.add(sp);
+    });
+    parisGroup.add(archGroup);
+
+    // Helper: Street Lamp (Parisian cast iron gas lamp)
+    let lampLightCount = 0;
+    function addGasLamp(x, z, parent = parisGroup) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 1.0, 8), darkIronMat);
+      base.position.y = 0.5; base.castShadow = true; g.add(base);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.11, 4.0, 8), darkIronMat);
+      pole.position.y = 3.0; pole.castShadow = true; g.add(pole);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.42, 6), darkIronMat);
+      cap.position.y = 5.65; g.add(cap);
+      const globeMat = new THREE.MeshBasicMaterial({ color: 0xffd388 });
+      const globe = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.18, 0.55, 6), globeMat);
+      globe.position.y = 5.2; g.add(globe);
+      lampEmissiveMats.push(globeMat);
+      const halo = makeGlowSprite(0xffb85e, 4.2, 0.62);
+      halo.position.y = 5.2; g.add(halo);
+      if (!isCutaway && lampLightCount < 6) {
+        const pl = new THREE.PointLight(0xffb255, 1.45, 16, 1.9);
+        pl.position.y = 5.1; g.add(pl);
+        flickeringLights.push({ light: pl, base: 1.45, amp: 0.14, phase: rng() * 10, category: 'lamp' });
+        lampLightCount++;
+      }
+      parent.add(g);
+    }
+
+    // Helper: Haussmann Building Generator
+    function createHaussmann(w, d, baseX, baseZ, rotY, opts = {}) {
+      const b = new THREE.Group();
+      b.position.set(baseX, 0, baseZ);
+      b.rotation.y = rotY;
+
+      const varianceAmt = (rng() - 0.5) * 2 * state.variance * 2.1;
+      const stories = Math.max(3, Math.round((opts.stories ?? state.storeys) + varianceAmt));
+      const floorH = 3.0;
+      const gfH = 4.0;
+      const bodyH = gfH + (stories - 1) * floorH;
+
+      // Subtle warm limestone tint variation
+      const tints = [0xe4d7c1, 0xd8c9b0, 0xede2ce, 0xd2c4ad, 0xe8d4b7];
+      const wallMat = new THREE.MeshStandardMaterial({
+        map: TEX.limestone, bumpMap: TEX.limestoneBump, bumpScale: 0.06,
+        color: pick(rng, tints), roughness: 0.82, metalness: 0.04
+      });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, bodyH, d), wallMat);
+      body.position.y = bodyH / 2;
+      body.castShadow = true; body.receiveShadow = true;
+      b.add(body);
+
+      // Horizontal cornice string courses
+      [gfH, gfH + floorH, bodyH - 0.15].forEach((cy, idx) => {
+        const cMesh = new THREE.Mesh(new THREE.BoxGeometry(w + 0.45, idx === 2 ? 0.48 : 0.24, d + 0.45), stoneMat);
+        cMesh.position.y = cy; b.add(cMesh);
+      });
+
+      // Ground-floor shopfronts (facing +Z local)
+      const shopCount = Math.max(1, Math.round(w / 5.4));
+      const sw = (w - 0.8) / shopCount;
+      const hasCafe = rng() * 100 < state.cafeRatio;
+      for (let s = 0; s < shopCount; s++) {
+        const sx = -w / 2 + 0.4 + sw * (s + 0.5);
+        const shopDef = pick(rng, ORIGINAL_SHOPS.filter(o => hasCafe ? (o.interior === 'cafe' || rng() > 0.42) : o.interior !== 'cafe'));
+        const isCafe = shopDef.interior === 'cafe';
+        const winTex = TEX.shopInteriors[shopDef.interior] || TEX.shopInteriors.books;
+        const winMat = new THREE.MeshStandardMaterial({
+          map: winTex, emissive: new THREE.Color(shopDef.tint), emissiveMap: winTex,
+          emissiveIntensity: 0.95, roughness: 0.22, metalness: 0.15
+        });
+        windowEmissiveMats.push(winMat);
+        const winW = sw - 0.75, winH = 2.65;
+        const winMesh = new THREE.Mesh(new THREE.PlaneGeometry(winW, winH), winMat);
+        winMesh.position.set(sx, 1.55, d / 2 + 0.08);
+        winMesh.userData = {
+          interactable: 'shop',
+          shopName: shopDef.name,
+          shopSub: shopDef.sub,
+          shopColor: shopDef.tint,
+          winMat,
+          id: ++shopCounter
+        };
+        interactables.push(winMesh);
+        b.add(winMesh);
+
+        // Wood/iron shop frame pilaster
+        const trimL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.3, 0.22), darkIronMat);
+        trimL.position.set(sx - winW / 2 - 0.08, 1.65, d / 2 + 0.08); b.add(trimL);
+        const trimR = trimL.clone(); trimR.position.x = sx + winW / 2 + 0.08; b.add(trimR);
+
+        // Original gilded signboard
+        const signTex = TEX.makeSign(shopDef.name, shopDef.sub, shopDef.color);
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(winW + 0.2, 0.68),
+          new THREE.MeshStandardMaterial({ map: signTex, emissive: new THREE.Color(shopDef.tint), emissiveIntensity: 0.25, roughness: 0.45 })
+        );
+        sign.position.set(sx, 3.28, d / 2 + 0.15);
+        b.add(sign);
+
+        // Striped fabric awning
+        const awnMat = new THREE.MeshStandardMaterial({ map: pick(rng, TEX.awnings), roughness: 0.85, side: THREE.DoubleSide });
+        const awn = new THREE.Mesh(new THREE.BoxGeometry(winW + 0.35, 0.1, 1.65), awnMat);
+        awn.position.set(sx, 2.86, d / 2 + 0.82);
+        awn.rotation.x = 0.36; awn.castShadow = true;
+        b.add(awn);
+
+        // Sidewalk café bistro tables & chairs if café!
+        if (isCafe && !opts.noCafe) {
+          const tableCount = sw > 5.0 ? 2 : 1;
+          for (let t = 0; t < tableCount; t++) {
+            const tx = sx + (tableCount === 2 ? (t === 0 ? -1.15 : 1.15) : 0);
+            const tz = d / 2 + 2.15 + rng() * 0.45;
+            const tg = new THREE.Group(); tg.position.set(tx, 0.26, tz);
+            const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.18, 0.72, 6), darkIronMat);
+            ped.position.y = 0.36; tg.add(ped);
+            const top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.05, 12), stoneMat);
+            top.position.y = 0.73; top.castShadow = true; tg.add(top);
+            // Tiny warm table candle
+            const cdl = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd580 }));
+            cdl.position.y = 0.82; tg.add(cdl);
+            // Two bentwood chairs
+            [-0.58, 0.58].forEach(cx => {
+              const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.44, 6), darkIronMat);
+              ch.position.set(cx, 0.22, 0.08); tg.add(ch);
+              const bk = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.04), darkIronMat);
+              bk.position.set(cx + (cx > 0 ? 0.14 : -0.14), 0.62, 0.08); tg.add(bk);
+            });
+            b.add(tg);
+          }
+        }
+      }
+
+      // Upper Haussmann windows & wrought-iron balconies (front face)
+      const wCols = Math.max(2, Math.floor(w / 2.2));
+      const wStep = (w - 1.2) / wCols;
+      for (let f = 1; f < stories; f++) {
+        const wy = gfH + (f - 0.5) * floorH;
+        const continuousBalcony = (f === 1 || f === stories - 2);
+        if (continuousBalcony) {
+          const slab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, 0.18, 0.62), stoneMat);
+          slab.position.set(0, gfH + (f - 1) * floorH + 0.12, d / 2 + 0.3); b.add(slab);
+          const rail = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.72, 0.05), darkIronMat);
+          rail.position.set(0, gfH + (f - 1) * floorH + 0.58, d / 2 + 0.56); b.add(rail);
+        }
+        for (let c = 0; c < wCols; c++) {
+          const wx = -w / 2 + 0.6 + wStep * (c + 0.5);
+          const lit = rng() > 0.34;
+          const wm = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.05, 1.95),
+            lit
+              ? new THREE.MeshBasicMaterial({ map: TEX.aptWinLit, color: 0xffd89e })
+              : new THREE.MeshStandardMaterial({ map: TEX.aptWinDark, roughness: 0.2, metalness: 0.3 })
+          );
+          wm.position.set(wx, wy, d / 2 + 0.05);
+          b.add(wm);
+          if (!continuousBalcony && rng() > 0.35) {
+            const jRail = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.45, 0.05), darkIronMat);
+            jRail.position.set(wx, wy - 0.68, d / 2 + 0.26); b.add(jRail);
+          }
+        }
+      }
+
+      // Subtle windows on rear & side faces so Cutaway and elevated views have zero blank walls
+      const sideWinMat = new THREE.MeshStandardMaterial({ map: TEX.aptWinDark, roughness: 0.24, metalness: 0.28 });
+      const rearWinLit = new THREE.MeshBasicMaterial({ map: TEX.aptWinLit, color: 0xffcf88 });
+      for (let f = 1; f < stories; f++) {
+        const wy = gfH + (f - 0.5) * floorH;
+        // Back face (-Z)
+        const bCols = Math.max(2, Math.floor(w / 3.0));
+        for (let c = 0; c < bCols; c++) {
+          const wx = -w / 2 + 1.2 + (w - 2.4) * (bCols > 1 ? c / (bCols - 1) : 0.5);
+          const rw = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 1.75), rng() > 0.58 ? rearWinLit : sideWinMat);
+          rw.position.set(wx, wy, -d / 2 - 0.05); rw.rotation.y = Math.PI;
+          b.add(rw);
+        }
+        // Left & Right side faces (-X, +X)
+        [-1, 1].forEach(side => {
+          const sCols = Math.max(1, Math.floor(d / 3.2));
+          for (let c = 0; c < sCols; c++) {
+            const wz = -d / 2 + 1.8 + (d - 3.6) * (sCols > 1 ? c / (sCols - 1) : 0.5);
+            const swm = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 1.7), rng() > 0.6 ? rearWinLit : sideWinMat);
+            swm.position.set(side * (w / 2 + 0.05), wy, wz);
+            swm.rotation.y = side * Math.PI / 2;
+            b.add(swm);
+          }
+        });
+      }
+
+      // Roof Style generator
+      const style = state.roofStyle === 'mixed'
+        ? pick(rng, ['mansard', 'mansard', 'zinc', 'gothic'])
+        : state.roofStyle;
+      const roofH = style === 'gothic' ? 4.4 : style === 'zinc' ? 2.6 : 3.2;
+
+      if (style === 'mansard') {
+        const rGeo = new THREE.CylinderGeometry(Math.min(w, d) * 0.46, Math.max(w, d) * 0.68, roofH, 4);
+        rGeo.rotateY(Math.PI / 4);
+        const rMesh = new THREE.Mesh(rGeo, slateMat);
+        rMesh.scale.set(w / Math.max(w, d) * 1.05, 1, d / Math.max(w, d) * 1.05);
+        rMesh.position.y = bodyH + roofH / 2;
+        rMesh.castShadow = true; b.add(rMesh);
+        // Crest rail
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.64, 0.22, d * 0.56), zincMat);
+        cap.position.y = bodyH + roofH + 0.05; b.add(cap);
+      } else if (style === 'zinc') {
+        const rGeo = new THREE.CylinderGeometry(d * 0.5, d * 0.52, w, 12, 1, false, 0, Math.PI);
+        rGeo.rotateZ(Math.PI / 2);
+        const rMesh = new THREE.Mesh(rGeo, zincMat);
+        rMesh.scale.set(1, roofH / (d * 0.5), 1);
+        rMesh.position.y = bodyH; rMesh.castShadow = true; b.add(rMesh);
+      } else {
+        const rGeo = new THREE.ConeGeometry(Math.max(w, d) * 0.72, roofH + 0.8, 4);
+        rGeo.rotateY(Math.PI / 4);
+        const rMesh = new THREE.Mesh(rGeo, gothicRoofMat);
+        rMesh.scale.set(w / Math.max(w, d) * 1.06, 1, d / Math.max(w, d) * 1.06);
+        rMesh.position.y = bodyH + (roofH + 0.8) / 2;
+        rMesh.castShadow = true; b.add(rMesh);
+      }
+
+      // Dormer windows along mansard/gothic front
+      const dormers = Math.max(2, Math.floor(w / 3.4));
+      for (let dr = 0; dr < dormers; dr++) {
+        const dx = -w * 0.34 + (dormers > 1 ? (w * 0.68) * (dr / (dormers - 1)) : 0);
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.5, 1.2), stoneMat);
+        box.position.set(dx, bodyH + 1.05, d / 2 - 0.55); b.add(box);
+        const dw = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.05), new THREE.MeshBasicMaterial({ color: rng() > 0.38 ? 0xffd088 : 0x263242 }));
+        dw.position.set(dx, bodyH + 1.02, d / 2 + 0.06); b.add(dw);
+        const dCap = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.58, 4), zincMat);
+        dCap.rotation.y = Math.PI / 4; dCap.position.set(dx, bodyH + 2.02, d / 2 - 0.52); b.add(dCap);
+      }
+
+      // Terracotta Parisian Chimney stacks & pots
+      const chimneys = rng() > 0.25 ? 2 : 1;
+      for (let ch = 0; ch < chimneys; ch++) {
+        const cx = (ch === 0 ? -1 : 1) * (w * 0.26);
+        const stack = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, 0.72), stoneMat);
+        stack.position.set(cx, bodyH + roofH + 0.45, (rng() - 0.5) * 1.4);
+        stack.castShadow = true; b.add(stack);
+        for (let p = 0; p < 3; p++) {
+          const pot = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.14, 0.65, 6),
+            new THREE.MeshStandardMaterial({ color: 0x9b5a3c, roughness: 0.85 })
+          );
+          pot.position.set(stack.position.x - 0.32 + p * 0.32, stack.position.y + 1.4, stack.position.z);
+          b.add(pot);
+        }
+      }
+
+      parisGroup.add(b);
+    }
+
+    // Main Boulevard flanking Haussmann facades (always hero-composed!)
+    createHaussmann(12, 8, -14.5, 13.5, Math.PI / 2, { stories: state.storeys });
+    createHaussmann(12, 8, 14.5, 13.5, -Math.PI / 2, { stories: state.storeys });
+    createHaussmann(11.5, 8, -14.5, 1.5, Math.PI / 2, { stories: Math.max(4, state.storeys) });
+    createHaussmann(11.5, 8, 14.5, 1.5, -Math.PI / 2, { stories: Math.max(4, state.storeys) });
+
+    // Square framing facades
+    createHaussmann(13, 8, 16.5, -13, -Math.PI * 0.78, { stories: state.storeys + 1 });
+    createHaussmann(13, 8, -6.5, -24.5, 0.08, { stories: state.storeys });
+    createHaussmann(13, 8, 7.5, -24.5, -0.08, { stories: Math.max(4, state.storeys) });
+
+    // Additional density-driven surrounding Parisian blocks (fills viewport!)
+    const extraSlots = [
+      { x: -27, z: 12, w: 12, d: 9, r: Math.PI / 2 },
+      { x: 27, z: 12, w: 12, d: 9, r: -Math.PI / 2 },
+      { x: -28, z: -2, w: 13, d: 9, r: Math.PI * 0.45 },
+      { x: 28, z: -2, w: 13, d: 9, r: -Math.PI * 0.45 },
+      { x: -27, z: -26, w: 14, d: 9, r: 0.3 },
+      { x: 27, z: -26, w: 14, d: 9, r: -0.3 },
+      { x: -22, z: 30, w: 13, d: 8, r: Math.PI },
+      { x: 22, z: 30, w: 13, d: 8, r: Math.PI },
+      { x: -22, z: -38, w: 15, d: 9, r: 0.12 },
+      { x: 0, z: -40, w: 18, d: 9, r: 0 },
+      { x: 22, z: -38, w: 15, d: 9, r: -0.12 },
+      { x: -39, z: -12, w: 14, d: 10, r: Math.PI * 0.4 },
+      { x: 39, z: -12, w: 14, d: 10, r: -Math.PI * 0.4 },
+      { x: -38, z: 16, w: 13, d: 10, r: Math.PI * 0.55 },
+      { x: 38, z: 16, w: 13, d: 10, r: -Math.PI * 0.55 }
+    ];
+    const maxSlots = isCutaway ? 4 : Math.round(extraSlots.length * clamp((state.density - 0.25) / 0.75, 0.25, 1.0));
+    for (let i = 0; i < Math.min(maxSlots, extraSlots.length); i++) {
+      const s = extraSlots[i];
+      createHaussmann(s.w, s.d, s.x, s.z, s.r, { noCafe: true });
+    }
+
+    // Circus Theatre ("Cirque de la Lune") anchoring NW of Place des Lanternes
+    const circus = new THREE.Group();
+    circus.position.set(-15.8, 0, -14.2);
+    circus.rotation.y = Math.PI * 0.24;
+    const cBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 7.6, 5.2, 12), stoneMat);
+    cBase.position.y = 2.6; cBase.castShadow = true; cBase.receiveShadow = true; circus.add(cBase);
+    const cRim = new THREE.Mesh(new THREE.TorusGeometry(7.35, 0.35, 8, 24), brassMat);
+    cRim.rotation.x = Math.PI / 2; cRim.position.y = 5.2; circus.add(cRim);
+    const tentMat = new THREE.MeshStandardMaterial({ map: TEX.circus, roughness: 0.68, metalness: 0.08 });
+    const tent = new THREE.Mesh(new THREE.ConeGeometry(7.6, 8.8, 12), tentMat);
+    tent.position.y = 9.6; tent.castShadow = true; circus.add(tent);
+    const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.22, 3.6, 8), brassMat);
+    spire.position.y = 15.2; circus.add(spire);
+    const pennant = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.7, 0.05), new THREE.MeshStandardMaterial({ color: 0x9b222c, emissive: 0x3b080c }));
+    pennant.position.set(0.9, 16.5, 0); circus.add(pennant);
+    // Marquee entrance arch
+    const mq = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.4, 2.8), stoneMat);
+    mq.position.set(0, 2.2, 6.8); mq.castShadow = true; circus.add(mq);
+    const mqSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(5.0, 1.4),
+      new THREE.MeshStandardMaterial({ map: TEX.makeSign('CIRQUE DE LA LUNE', 'SPECTACLES MERVEILLEUX', '#ffd382', '#4a1219'), emissive: 0x6b2814, emissiveIntensity: 0.55 })
+    );
+    mqSign.position.set(0, 3.7, 8.26); circus.add(mqSign);
+    // Glowing bulb string around marquee
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffe09c }));
+      bulb.position.set(Math.cos(a) * 7.55, 5.2, Math.sin(a) * 7.55);
+      lampEmissiveMats.push(bulb.material);
+      circus.add(bulb);
+    }
+    const posterL = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.4), new THREE.MeshBasicMaterial({ map: TEX.circusPoster }));
+    posterL.position.set(-1.7, 1.6, 8.24); circus.add(posterL);
+    const posterR = posterL.clone(); posterR.position.x = 1.7; circus.add(posterR);
+    parisGroup.add(circus);
+
+    // Art Nouveau Métro-Floo Entrance Kiosk on the East edge of the Square
+    const kiosk = new THREE.Group();
+    kiosk.position.set(isCutaway ? 17.5 : 10.6, 0, isCutaway ? -5 : -5.5);
+    kiosk.rotation.y = -Math.PI / 2;
+    const artGreen = new THREE.MeshStandardMaterial({ color: 0x1c5942, roughness: 0.35, metalness: 0.72 });
+    const kBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.36, 4.4), stoneMat);
+    kBase.position.y = 0.18; kiosk.add(kBase);
+    [-2.4, 2.4].forEach(kx => {
+      const p1 = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 4.1, 8), artGreen);
+      p1.position.set(kx, 2.2, 1.8); kiosk.add(p1);
+      const p2 = p1.clone(); p2.position.z = -1.8; kiosk.add(p2);
+    });
+    const canopy = new THREE.Mesh(
+      new THREE.BoxGeometry(5.4, 0.18, 4.2),
+      new THREE.MeshStandardMaterial({ color: 0xffe2a2, emissive: 0x35d68a, emissiveIntensity: 0.42, transparent: true, opacity: 0.85, roughness: 0.18 })
+    );
+    canopy.position.y = 4.3; canopy.rotation.x = 0.08; kiosk.add(canopy);
+    const kSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.4, 0.96),
+      new THREE.MeshStandardMaterial({ map: TEX.makeSign('MÉTRO · ÉMERAUDE', 'ACCÈS MINISTÈRE', '#7dffbe', '#0c2c20'), emissive: 0x1be08a, emissiveIntensity: 0.55 })
+    );
+    kSign.position.set(0, 4.85, 2.02); kiosk.add(kSign);
+    // Twin iconic Art Nouveau emerald globe stalks
+    [-2.4, 2.4].forEach(gx => {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.4, 6), artGreen);
+      stalk.position.set(gx, 4.7, 2.0); kiosk.add(stalk);
+      const gOrb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), new THREE.MeshBasicMaterial({ color: 0x58ffad }));
+      gOrb.position.set(gx, 5.45, 2.0); kiosk.add(gOrb);
+      const sp = makeGlowSprite(0x28f092, 4.0, 0.72);
+      sp.position.copy(gOrb.position); kiosk.add(sp);
+    });
+    // Interactive portal doorway inside kiosk
+    const portalFlame = makeFlameCluster(0x24f090, 0xbcffde, 0.85);
+    portalFlame.group.position.set(0, 0.25, -0.3);
+    kiosk.add(portalFlame.group);
+    const portalHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.2, 2.0), new THREE.MeshBasicMaterial({ visible: false }));
+    portalHit.position.set(0, 1.6, 0);
+    portalHit.userData = { interactable: 'fireplace', name: 'Métro-Floo Kiosk Hearth', flame: portalFlame, isPortal: true };
+    interactables.push(portalHit);
+    kiosk.add(portalHit);
+    parisGroup.add(kiosk);
+
+    // Gas Lamps lining Boulevard & Square
+    [
+      [-7.6, 17], [7.6, 17], [-7.6, 8], [7.6, 8],
+      [-8.5, -1.5], [8.5, -1.5], [-9.2, -10.5], [9.2, -10.5],
+      [-3.5, -16.5], [4.5, -16.5]
+    ].forEach(([lx, lz]) => addGasLamp(lx, lz));
+
+    // Parisian Plane Trees around square corners
+    function addTree(x, z) {
+      const tg = new THREE.Group(); tg.position.set(x, 0, z);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.34, 3.4, 7), new THREE.MeshStandardMaterial({ color: 0x4b3b2e, roughness: 0.92 }));
+      trunk.position.y = 1.7; trunk.castShadow = true; tg.add(trunk);
+      const foliageMat = new THREE.MeshStandardMaterial({ color: pick(rng, [0x2f4d36, 0x3b5838, 0x4e5c36]), roughness: 0.88 });
+      [[0, 4.4, 0, 1.9], [-0.9, 3.8, 0.5, 1.35], [0.95, 4.0, -0.4, 1.4], [0.1, 5.2, 0.3, 1.25]].forEach(([fx, fy, fz, fr]) => {
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(fr, 1), foliageMat);
+        crown.position.set(fx, fy, fz); crown.castShadow = true; tg.add(crown);
+      });
+      parisGroup.add(tg);
+    }
+    if (!isCutaway) {
+      addTree(-8.4, -5); addTree(6.8, -14.5); addTree(-7.2, 2); addTree(7.4, 2);
+    }
+
+    // Festoon warm string lights crossing boulevard
+    for (let z = 4; z <= 16; z += 6) {
+      const pts = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = i / 12;
+        pts.push(new THREE.Vector3(-10 + t * 20, 7.6 - Math.sin(t * Math.PI) * 1.15, z));
+      }
+      const wire = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x1a1a1d }));
+      parisGroup.add(wire);
+      for (let i = 1; i < 12; i += 2) {
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 6, 6), new THREE.MeshBasicMaterial({ color: 0xffd388 }));
+        b.position.copy(pts[i]); parisGroup.add(b);
+      }
+    }
+
+    // Iconic Parisian Domes on the Skyline (Sacré-Cœur / Panthéon / Invalides silhouette)
+    if (!isCutaway) {
+      const domes = [
+        { x: -34, z: -58, r: 9.5, h: 24, mat: creamDomeMat, ribs: false },
+        { x: 18, z: -64, r: 8.2, h: 22, mat: copperDomeMat, ribs: true },
+        { x: 52, z: -48, r: 7.0, h: 20, mat: creamDomeMat, ribs: false },
+        { x: -58, z: -26, r: 6.4, h: 18, mat: copperDomeMat, ribs: true }
+      ];
+      domes.forEach(dm => {
+        const dg = new THREE.Group(); dg.position.set(dm.x, 0, dm.z);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(dm.r * 1.15, dm.r * 1.25, dm.h * 0.72, 16), stoneMat);
+        base.position.y = dm.h * 0.36; dg.add(base);
+        const drum = new THREE.Mesh(new THREE.CylinderGeometry(dm.r * 0.92, dm.r * 0.95, dm.h * 0.38, 16), stoneMat);
+        drum.position.y = dm.h * 0.9; dg.add(drum);
+        const cupola = new THREE.Mesh(new THREE.SphereGeometry(dm.r * 0.9, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), dm.mat);
+        cupola.scale.set(1, 1.32, 1); cupola.position.y = dm.h * 1.06; dg.add(cupola);
+        if (dm.ribs) {
+          for (let r = 0; r < 8; r++) {
+            const rib = new THREE.Mesh(new THREE.TorusGeometry(dm.r * 0.91, 0.18, 6, 16, Math.PI * 0.5), brassMat);
+            rib.scale.set(1, 1.32, 1); rib.rotation.y = (r / 8) * Math.PI * 2; rib.position.y = dm.h * 1.06; dg.add(rib);
+          }
+        }
+        const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.4, 3.6, 8), stoneMat);
+        lantern.position.y = dm.h * 1.06 + dm.r * 1.22; dg.add(lantern);
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(1.2, 4.5, 8), brassMat);
+        spire.position.y = lantern.position.y + 3.8; dg.add(spire);
+        parisGroup.add(dg);
+      });
+    }
+  }
+
+  /* =========================================================================
+     7. WORLD BUILDER: ART NOUVEAU MÉTRO-FLOO CONNECTOR TUNNEL
+  ========================================================================= */
+  function buildMetroTunnel() {
+    disposeGroup(metroGroup);
+    const tileMat = new THREE.MeshStandardMaterial({
+      map: TEX.metroWhite, bumpMap: TEX.metroWhiteBump, bumpScale: 0.08,
+      roughness: 0.22, metalness: 0.12
+    });
+    const ironGreen = new THREE.MeshStandardMaterial({ color: 0x18573f, roughness: 0.34, metalness: 0.72 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xd6aa59, roughness: 0.28, metalness: 0.88 });
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x202624, roughness: 0.32, metalness: 0.2 });
+
+    const tLen = 22, tW = 9.0, tH = 8.4;
+    // Floor
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(tLen, 0.5, tW), floorMat);
+    floor.position.y = -0.25; metroGroup.add(floor);
+    // Back white-tiled wall (front open for cutaway!)
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(tLen, tH, 0.6), tileMat);
+    backWall.position.set(0, tH / 2, -tW / 2); metroGroup.add(backWall);
+    // Vaulted half-ceiling shell
+    const vault = new THREE.Mesh(
+      new THREE.CylinderGeometry(tW / 2, tW / 2, tLen, 16, 1, true, 0, Math.PI * 0.7),
+      new THREE.MeshStandardMaterial({ map: TEX.metroWhite, bumpMap: TEX.metroWhiteBump, bumpScale: 0.06, roughness: 0.25, side: THREE.BackSide })
+    );
+    vault.rotation.z = Math.PI / 2; vault.rotation.x = Math.PI * 0.55;
+    vault.position.set(0, tH * 0.72, 0); metroGroup.add(vault);
+
+    // Art Nouveau Iron Ribs
+    for (let x = -tLen / 2 + 1; x <= tLen / 2 - 1; x += 4) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(tW / 2 - 0.1, 0.18, 6, 20, Math.PI), ironGreen);
+      rib.position.set(x, tH * 0.62, 0); rib.rotation.y = Math.PI / 2; metroGroup.add(rib);
+    }
+
+    // Two Art Nouveau Métro fireplaces glowing emerald
+    [-5.5, 5.5].forEach(fx => {
+      const mantel = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.8, 1.2), ironGreen);
+      mantel.position.set(fx, 1.9, -tW / 2 + 0.6); metroGroup.add(mantel);
+      const firebox = new THREE.Mesh(new THREE.BoxGeometry(2.2, 2.7, 0.9), new THREE.MeshBasicMaterial({ color: 0x051c12 }));
+      firebox.position.set(fx, 1.4, -tW / 2 + 0.85); metroGroup.add(firebox);
+      const fl = makeFlameCluster(0x22f090, 0xb8ffdd, 0.88);
+      fl.group.position.set(fx, 0.15, -tW / 2 + 1.0); metroGroup.add(fl.group);
+      const goldTrim = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.12, 8, 16, Math.PI), brassMat);
+      goldTrim.position.set(fx, 2.4, -tW / 2 + 1.22); metroGroup.add(goldTrim);
+    });
+
+    // Emerald energy conduit line connecting Paris -> Atrium in Cutaway
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.14, 0.14, tLen + 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0x2df598, transparent: true, opacity: 0.72 })
+    );
+    beam.rotation.z = Math.PI / 2; beam.position.set(0, 1.8, -1.6); metroGroup.add(beam);
+
+    // Classic station sign
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(6.8, 1.5),
+      new THREE.MeshStandardMaterial({ map: TEX.makeSign('MÉTRO · ÉMERAUDE', 'TRANSIT PARIS ↔ LONDRES', '#6effbc', '#0c2b1f'), emissive: 0x1de088, emissiveIntensity: 0.45 })
+    );
+    sign.position.set(0, 5.4, -tW / 2 + 0.42); metroGroup.add(sign);
+
+    // Subtle interior emerald light
+    const ml = new THREE.PointLight(0x28f092, 2.2, 26, 1.6);
+    ml.position.set(0, 4.2, 0.5); metroGroup.add(ml);
+    flickeringLights.push({ light: ml, base: 2.2, amp: 0.25, phase: 2.5, category: 'floo' });
+  }
+
+  /* =========================================================================
+     8. WORLD BUILDER: 1990s BRITISH MINISTRY ATRIUM (MONUMENTAL INDOOR)
+  ========================================================================= */
+  function buildMinistryAtrium(isCutaway = false) {
+    disposeGroup(atriumGroup);
+    ministryTileMats = [];
+    paperPlanesData = [];
+    paperPlaneMeshes = [];
+    liftDials = [];
+    sculptureCore = null;
+
+    const rng = createRng(state.seed + '|atrium');
+    const floors = state.floors;
+    const floorH = 4.6;
+    const hallW = 29;
+    const hallL = isCutaway ? Math.min(state.hallLength, 58) : state.hallLength;
+    const hallH = floors * floorH + 7.5;
+    const tone = TILE_TONES[state.tileTone] || TILE_TONES.emerald;
+
+    const tileTex = getMinistryTileTexture(state.tileTone);
+    const tileMat = new THREE.MeshStandardMaterial({
+      map: tileTex, bumpMap: TEX.ministryTileBump, bumpScale: 0.08,
+      roughness: tone.spec, metalness: 0.22
+    });
+    ministryTileMats.push(tileMat);
+
+    const darkMarbleMat = new THREE.MeshStandardMaterial({
+      map: TEX.marbleFloor, roughnessMap: TEX.marbleRough,
+      roughness: 0.14, metalness: 0.42,
+      transparent: !isCutaway, opacity: isCutaway ? 1.0 : 0.80
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xe6ac3c, roughness: 0.27, metalness: 0.84,
+      emissive: 0x3b2202, emissiveIntensity: 0.22
+    });
+    const darkBronzeMat = new THREE.MeshStandardMaterial({ color: 0x161f1b, roughness: 0.38, metalness: 0.72 });
+    const officeMatBase = new THREE.MeshStandardMaterial({
+      map: TEX.officeWin, emissive: new THREE.Color(0xffb44c), emissiveMap: TEX.officeWin,
+      emissiveIntensity: 0.88, roughness: 0.22, metalness: 0.18
+    });
+
+    // Reflective dark floor
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(hallW, hallL), darkMarbleMat);
+    floor.rotation.x = -Math.PI / 2; floor.position.y = isCutaway ? 0.06 : 0; floor.receiveShadow = true;
+    atriumGroup.add(floor);
+
+    // Pseudo-mirror reflection sub-layer beneath semi-transparent floor (blazing fast 60 FPS reflections!)
+    if (!isCutaway) {
+      const mirrorBase = new THREE.Mesh(new THREE.PlaneGeometry(hallW, hallL), new THREE.MeshBasicMaterial({ color: 0x030706 }));
+      mirrorBase.rotation.x = -Math.PI / 2; mirrorBase.position.y = -2.2;
+      atriumGroup.add(mirrorBase);
+
+      // Reflected golden fountain glow + column strip glows
+      const fRefl = makeGlowSprite(0xffc966, 13, 0.48);
+      fRefl.position.set(0, -0.35, -hallL * 0.12);
+      atriumGroup.add(fRefl);
+    }
+
+    // Long Side Walls (in Cutaway mode, left side wall is cleanly sectioned open so you peer straight inside!)
+    [-1, 1].forEach(side => {
+      const isOpenCutSide = isCutaway && side === -1;
+      if (!isOpenCutSide) {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(1.1, hallH, hallL), tileMat);
+        wall.position.set(side * (hallW / 2 + 0.55), hallH / 2, 0);
+        wall.receiveShadow = true; atriumGroup.add(wall);
+      } else {
+        // Low architectural cutaway curb framing the open interior side
+        const curb = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.2, hallL), darkBronzeMat);
+        curb.position.set(side * (hallW / 2 + 0.55), 1.1, 0); atriumGroup.add(curb);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.26, hallL), brassMat);
+        cap.position.set(side * (hallW / 2 + 0.55), 2.3, 0); atriumGroup.add(cap);
+        return;
+      }
+
+      // Horizontal floor ledges / cast-iron catwalk balconies
+      for (let f = 1; f <= floors; f++) {
+        const y = f * floorH + 0.8;
+        const ledge = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.28, hallL), darkBronzeMat);
+        ledge.position.set(side * (hallW / 2 - 0.7), y, 0); atriumGroup.add(ledge);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, hallL), brassMat);
+        rail.position.set(side * (hallW / 2 - 1.38), y + 0.55, 0); atriumGroup.add(rail);
+      }
+
+      // Colossal fluted pilasters dividing bays
+      const bays = Math.max(4, Math.min(state.fireplaces, 12));
+      const stepZ = (hallL - 8) / bays;
+      for (let i = 0; i <= bays; i++) {
+        const pz = -hallL / 2 + 4 + i * stepZ;
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(1.05, hallH, 1.05), darkBronzeMat);
+        pil.position.set(side * (hallW / 2 - 0.42), hallH / 2, pz);
+        pil.castShadow = true; atriumGroup.add(pil);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.9, 1.45), brassMat);
+        cap.position.set(side * (hallW / 2 - 0.5), hallH - 5.2, pz); atriumGroup.add(cap);
+      }
+
+      // Rows of Gilded Fireplaces (ground level!)
+      let hearthLightBudget = 0;
+      for (let i = 0; i < bays; i++) {
+        const fz = -hallL / 2 + 4 + (i + 0.5) * stepZ;
+        const fp = new THREE.Group();
+        fp.position.set(side * (hallW / 2 - 0.55), 0, fz);
+        fp.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+
+        // Stepped carved dark stone & gilded hearth surround
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.28, 1.65), darkBronzeMat);
+        apron.position.set(0, 0.14, 0.55); fp.add(apron);
+        const surround = new THREE.Mesh(new THREE.BoxGeometry(3.8, 4.9, 1.1), darkBronzeMat);
+        surround.position.set(0, 2.45, 0.1); fp.add(surround);
+        const goldFrame = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.1, 0.2), brassMat);
+        goldFrame.position.set(0, 2.25, 0.62); fp.add(goldFrame);
+        const firebox = new THREE.Mesh(new THREE.BoxGeometry(2.3, 3.2, 0.8), new THREE.MeshBasicMaterial({ color: 0x05140e }));
+        firebox.position.set(0, 1.75, 0.45); fp.add(firebox);
+        const cornice = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.45, 1.4), brassMat);
+        cornice.position.set(0, 5.0, 0.25); fp.add(cornice);
+        const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), brassMat);
+        crest.position.set(0, 5.65, 0.45); fp.add(crest);
+
+        const flame = makeFlameCluster(0x16d97e, 0x62ffba, 1.02);
+        flame.group.position.set(0, 0.25, 0.8); fp.add(flame.group);
+
+        // Floor reflection emerald pool
+        if (!isCutaway) {
+          const refl = makeGlowSprite(0x24e88d, 5.8, 0.34);
+          refl.position.set(0, -0.15, 2.35); fp.add(refl);
+        }
+
+        // Keep dynamic point lights tight for smooth 60 FPS on laptops!
+        if (!isCutaway && hearthLightBudget < 3 && (i === 1 || i === Math.floor(bays / 2) || i === bays - 2)) {
+          const fl = new THREE.PointLight(0x24f090, 1.85, 22, 1.8);
+          fl.position.set(0, 2.1, 1.8); fp.add(fl);
+          flickeringLights.push({ light: fl, base: 1.85, amp: 0.28, phase: i * 1.4 + side, category: 'floo' });
+          flame.light = fl;
+          hearthLightBudget++;
+        }
+
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(3.5, 4.2, 1.4), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(0, 2.2, 0.85);
+        hit.userData = { interactable: 'fireplace', name: `Ministry Hearth ${side < 0 ? 'W' : 'E'}-${i + 1}`, flame };
+        interactables.push(hit);
+        fp.add(hit);
+        atriumGroup.add(fp);
+
+        // Stacked Illuminated Office Windows (at least 5 storeys!)
+        for (let fl = 1; fl < floors; fl++) {
+          const wy = fl * floorH + 2.95;
+          const isLit = rng() > 0.28;
+          const winMesh = new THREE.Mesh(
+            new THREE.PlaneGeometry(Math.min(3.1, stepZ * 0.56), 2.75),
+            isLit ? officeMatBase : darkBronzeMat
+          );
+          winMesh.position.set(side * (hallW / 2 - 0.14), wy, fz);
+          winMesh.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+          atriumGroup.add(winMesh);
+
+          const wFrame = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.05, Math.min(3.4, stepZ * 0.62)), brassMat);
+          wFrame.position.set(side * (hallW / 2 - 0.08), wy, fz);
+          atriumGroup.add(wFrame);
+        }
+      }
+    });
+
+    // North End Wall: Grand Gilded Lift Archways & Security Atrium Dial (tall enough to seal vault gap!)
+    const northWall = new THREE.Mesh(new THREE.BoxGeometry(hallW + 2.2, hallH + 4.5, 1.4), tileMat);
+    northWall.position.set(0, (hallH + 4.5) / 2, -hallL / 2 - 0.7); atriumGroup.add(northWall);
+    [-6.2, 0, 6.2].forEach(lx => {
+      const arch = new THREE.Mesh(new THREE.BoxGeometry(4.4, 8.2, 0.9), brassMat);
+      arch.position.set(lx, 4.1, -hallL / 2 + 0.35); atriumGroup.add(arch);
+      const grille = new THREE.Mesh(new THREE.BoxGeometry(3.3, 6.9, 0.5), new THREE.MeshStandardMaterial({ color: 0x101815, roughness: 0.32, metalness: 0.85 }));
+      grille.position.set(lx, 3.45, -hallL / 2 + 0.62); atriumGroup.add(grille);
+      const dial = new THREE.Mesh(new THREE.CircleGeometry(1.1, 20), new THREE.MeshBasicMaterial({ map: TEX.dial }));
+      dial.position.set(lx, 9.2, -hallL / 2 + 0.85); atriumGroup.add(dial);
+      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.85, 0.05), new THREE.MeshBasicMaterial({ color: 0xffe49c }));
+      hand.position.set(lx, 9.2, -hallL / 2 + 0.92); atriumGroup.add(hand);
+      liftDials.push(hand);
+    });
+    const ministryBanner = new THREE.Mesh(
+      new THREE.PlaneGeometry(11.6, 2.7),
+      new THREE.MeshStandardMaterial({ map: TEX.makeSign('GRAND HALL OF CIVIC ARCANA', 'CENTRAL ATRIUM · LEVEL VIII', '#f0c670', '#0a2018'), emissive: 0x133326, emissiveIntensity: 0.25, roughness: 0.42 })
+    );
+    ministryBanner.position.set(0, hallH * 0.64, -hallL / 2 + 0.35);
+    atriumGroup.add(ministryBanner);
+
+    // South End Wall (hidden in Cutaway so viewer peers right inside the Atrium!)
+    if (!isCutaway) {
+      const southWall = new THREE.Mesh(new THREE.BoxGeometry(hallW + 2.2, hallH + 4.5, 1.4), tileMat);
+      southWall.position.set(0, (hallH + 4.5) / 2, hallL / 2 + 0.7); atriumGroup.add(southWall);
+      const entryFrame = new THREE.Mesh(new THREE.BoxGeometry(8.2, 8.6, 1.2), brassMat);
+      entryFrame.position.set(0, 4.3, hallL / 2 - 0.35); atriumGroup.add(entryFrame);
+      const entryDark = new THREE.Mesh(new THREE.BoxGeometry(6.4, 7.2, 0.8), new THREE.MeshBasicMaterial({ color: 0x05140d }));
+      entryDark.position.set(0, 3.6, hallL / 2 - 0.15); atriumGroup.add(entryDark);
+      const entryFlame = makeFlameCluster(0x24f090, 0xbcffde, 1.2);
+      entryFlame.group.position.set(0, 0.25, hallL / 2 - 0.9); atriumGroup.add(entryFlame.group);
+    }
+
+    // Grand Barrel-Vaulted Ceiling & Gilded Steel Ribs
+    const ceilingMat = new THREE.MeshStandardMaterial({
+      map: tileTex, color: 0x0c1c17, roughness: 0.45, metalness: 0.35, side: THREE.BackSide
+    });
+    const vault = new THREE.Mesh(new THREE.CylinderGeometry(hallW / 2 + 0.8, hallW / 2 + 0.8, hallL + 1.2, 24, 1, true, 0, Math.PI), ceilingMat);
+    vault.rotation.z = Math.PI / 2; vault.rotation.y = Math.PI / 2;
+    vault.scale.set(0.55, 1, 1);
+    vault.position.set(0, hallH - 5.2, 0);
+    atriumGroup.add(vault);
+
+    const ribCount = Math.max(5, Math.floor(hallL / 11));
+    for (let r = 0; r <= ribCount; r++) {
+      const rz = -hallL / 2 + (r / ribCount) * hallL;
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(hallW / 2 + 0.1, 0.38, 8, 28, Math.PI), brassMat);
+      rib.scale.set(1, 0.55, 1);
+      rib.position.set(0, hallH - 5.2, rz);
+      atriumGroup.add(rib);
+
+      // Suspended brass globe chandeliers along central ridge
+      if (r > 0 && r < ribCount && r % 2 === 1) {
+        const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 4.6, 6), brassMat);
+        drop.position.set(0, hallH - 1.2, rz); atriumGroup.add(drop);
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(0.85, 12, 12), new THREE.MeshBasicMaterial({ color: 0xffe4a6 }));
+        ch.position.set(0, hallH - 3.7, rz); atriumGroup.add(ch);
+        const cg = makeGlowSprite(0xffd27c, 11.5, 0.52);
+        cg.position.copy(ch.position); atriumGroup.add(cg);
+      }
+    }
+
+    // Subtle Dramatic Volumetric Overhead Light Shafts
+    for (let s = -1; s <= 1; s++) {
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(8.5, hallH * 0.92, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x8ce8c8, transparent: true, opacity: 0.042,
+          blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+        })
+      );
+      cone.position.set(s * 2.5, hallH * 0.5, -hallL * 0.12 + s * 14);
+      cone.rotation.z = s * 0.12;
+      atriumGroup.add(cone);
+    }
+
+    // Centerpiece: Large Golden Fountain with ORIGINAL Abstract Sculpture ("Confluence of Equilibrium")
+    const ftn = new THREE.Group();
+    ftn.position.set(0, 0, -hallL * 0.12);
+    const outerBasin = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 7.5, 1.35, 24), darkBronzeMat);
+    outerBasin.position.y = 0.675; outerBasin.castShadow = true; outerBasin.receiveShadow = true; ftn.add(outerBasin);
+    const basinTrim = new THREE.Mesh(new THREE.TorusGeometry(6.9, 0.28, 10, 32), brassMat);
+    basinTrim.rotation.x = Math.PI / 2; basinTrim.position.y = 1.35; ftn.add(basinTrim);
+
+    // Animated water shader disc
+    waterUniforms = { time: { value: 0 } };
+    const waterMat = new THREE.ShaderMaterial({
+      uniforms: waterUniforms,
+      transparent: true,
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: `
+        uniform float time;
+        varying vec2 vUv;
+        void main(){
+          vec2 p = vUv - 0.5;
+          float d = length(p);
+          float ripple = sin(d * 48.0 - time * 3.2) * 0.5 + 0.5;
+          vec3 col = mix(vec3(0.03,0.22,0.20), vec3(0.20,0.82,0.62), ripple * (1.0 - d * 1.4));
+          col += vec3(0.85,0.68,0.32) * pow(max(0.0, 1.0 - d * 2.2), 2.0) * 0.35;
+          gl_FragColor = vec4(col, 0.90);
+        }
+      `
+    });
+    const water = new THREE.Mesh(new THREE.CircleGeometry(6.55, 32), waterMat);
+    water.rotation.x = -Math.PI / 2; water.position.y = 1.18; ftn.add(water);
+
+    // Sculpted gilded pedestal + sweeping interlocking abstract ribbon arcs
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 2.4, 3.6, 12), brassMat);
+    ped.position.y = 2.6; ped.castShadow = true; ftn.add(ped);
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3) * Math.PI * 2;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(a) * 1.4, 3.8, Math.sin(a) * 1.4),
+        new THREE.Vector3(Math.cos(a + 0.8) * 4.4, 7.6, Math.sin(a + 0.8) * 4.4),
+        new THREE.Vector3(Math.cos(a + 1.8) * 2.1, 11.4, Math.sin(a + 1.8) * 2.1),
+        new THREE.Vector3(0, 13.8, 0)
+      ]);
+      const ribbon = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.36, 10, false), brassMat);
+      ribbon.castShadow = true; ftn.add(ribbon);
+    }
+    const knot = new THREE.Mesh(new THREE.TorusKnotGeometry(1.85, 0.24, 64, 10, 2, 3), brassMat);
+    knot.position.y = 8.4; knot.castShadow = true; ftn.add(knot);
+    sculptureRings.push({ mesh: knot, speed: 0.22, axis: 'y' });
+
+    sculptureCore = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.15, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffe49c, emissive: 0xffb84d, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.7 })
+    );
+    sculptureCore.position.y = 8.4; ftn.add(sculptureCore);
+
+    const ftnGlow = makeGlowSprite(0xffd078, 12.5, 0.65);
+    ftnGlow.position.y = 8.4; ftn.add(ftnGlow);
+    const ftnLight = new THREE.PointLight(0xffcb72, 2.9, 38, 1.5);
+    ftnLight.position.y = 10.5; ftn.add(ftnLight);
+    atriumGroup.add(ftn);
+
+    // Flying Origami Paper-Plane Memos (clamped safely inside catwalk railings so zero clipping!)
+    const planeGeo = buildPaperPlaneGeometry();
+    const planeMat = new THREE.MeshStandardMaterial({ color: 0xd8c8a8, roughness: 0.88, metalness: 0.02, side: THREE.DoubleSide });
+    const maxPlanes = 120;
+    for (let i = 0; i < maxPlanes; i++) {
+      const m = new THREE.Mesh(planeGeo, planeMat);
+      const lane = rng() > 0.5 ? 1 : -1;
+      const d = {
+        rx: randRange(rng, 3.8, hallW * 0.34),
+        rz: randRange(rng, hallL * 0.22, hallL * 0.37),
+        yBase: randRange(rng, 4.4, Math.min(hallH - 8, 25)),
+        yAmp: randRange(rng, 0.8, 2.8),
+        speed: randRange(rng, 0.28, 0.65) * lane,
+        phase: randRange(rng, 0, Math.PI * 2),
+        scale: randRange(rng, 0.58, 0.94)
+      };
+      m.scale.setScalar(d.scale);
+      m.visible = i < state.paperPlanes;
+      atriumGroup.add(m);
+      paperPlaneMeshes.push(m);
+      paperPlanesData.push(d);
+    }
+  }
+
+  function buildPaperPlaneGeometry() {
+    const geo = new THREE.BufferGeometry();
+    // Crisp folded dart paper plane pointing +Z
+    const v = new Float32Array([
+      // Left wing
+      0, 0, 1.05,   -0.78, 0.14, -0.72,   -0.08, -0.02, -0.72,
+      // Right wing
+      0, 0, 1.05,    0.08, -0.02, -0.72,   0.78, 0.14, -0.72,
+      // Left keel
+      0, 0, 1.05,   -0.08, -0.02, -0.72,   0, -0.34, -0.68,
+      // Right keel
+      0, 0, 1.05,    0, -0.34, -0.68,      0.08, -0.02, -0.72
+    ]);
+    geo.setAttribute('position', new THREE.BufferAttribute(v, 3));
+    geo.computeVertexNormals();
+    geo.userData.shared = true;
+    return geo;
+  }
+
+  function buildCutawayPlinth() {
+    disposeGroup(cutawayBaseGroup);
+    const slabMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, roughness: 0.92, metalness: 0.08 });
+    const trimMat = new THREE.MeshStandardMaterial({ color: 0xd6a54a, roughness: 0.30, metalness: 0.88, emissive: 0x2b1900, emissiveIntensity: 0.18 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(156, 2.4, 72), slabMat);
+    base.position.set(0, -1.25, -1); base.receiveShadow = true; cutawayBaseGroup.add(base);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(156.8, 0.36, 72.8), trimMat);
+    edge.position.set(0, -0.32, -1); cutawayBaseGroup.add(edge);
+  }
+
+  /* =========================================================================
+     9. PARTICLES: MAGIC DUST, RAIN, FLOO VORTEX & SPELL BURSTS
+  ========================================================================= */
+  const ambientDustCount = 520;
+  const dustGeo = new THREE.BufferGeometry();
+  const dustPos = new Float32Array(ambientDustCount * 3);
+  const dustSeed = new Float32Array(ambientDustCount);
+  for (let i = 0; i < ambientDustCount; i++) {
+    dustPos[i * 3] = (Math.random() - 0.5) * 90;
+    dustPos[i * 3 + 1] = Math.random() * 28;
+    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+    dustSeed[i] = Math.random() * Math.PI * 2;
+  }
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({
+    map: TEX.glow, color: 0xffd788, size: 0.42, transparent: true, opacity: 0.56,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const dustPoints = new THREE.Points(dustGeo, dustMat);
+  fxGroup.add(dustPoints);
+
+  // 3D Swirling Emerald Vortex Cloud for Métro-Floo Transition
+  const vortexCount = 260;
+  const vortexGeo = new THREE.BufferGeometry();
+  const vortexPos = new Float32Array(vortexCount * 3);
+  const vortexAngles = new Float32Array(vortexCount);
+  const vortexRadii = new Float32Array(vortexCount);
+  for (let i = 0; i < vortexCount; i++) {
+    vortexAngles[i] = Math.random() * Math.PI * 2;
+    vortexRadii[i] = 1.6 + Math.random() * 5.2;
+    vortexPos[i * 3] = Math.cos(vortexAngles[i]) * vortexRadii[i];
+    vortexPos[i * 3 + 1] = Math.sin(vortexAngles[i]) * vortexRadii[i];
+    vortexPos[i * 3 + 2] = -4 - Math.random() * 14;
+  }
+  vortexGeo.setAttribute('position', new THREE.BufferAttribute(vortexPos, 3));
+  const vortexMat = new THREE.PointsMaterial({
+    map: TEX.glow, color: 0x22f594, size: 1.9, transparent: true, opacity: 0.0,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const vortexPoints = new THREE.Points(vortexGeo, vortexMat);
+  vortexPoints.visible = false;
+  scene.add(vortexPoints);
+
+  // Rain streaks for Rainy Night mode
+  const rainCount = 900;
+  const rainGeo = new THREE.BufferGeometry();
+  const rainPos = new Float32Array(rainCount * 6);
+  for (let i = 0; i < rainCount; i++) {
+    const x = (Math.random() - 0.5) * 95;
+    const y = Math.random() * 44;
+    const z = (Math.random() - 0.5) * 95;
+    rainPos[i * 6] = x; rainPos[i * 6 + 1] = y; rainPos[i * 6 + 2] = z;
+    rainPos[i * 6 + 3] = x + 0.15; rainPos[i * 6 + 4] = y - 1.45; rainPos[i * 6 + 5] = z;
+  }
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rainMat = new THREE.LineBasicMaterial({ color: 0x9ec5f0, transparent: true, opacity: 0.42 });
+  const rainLines = new THREE.LineSegments(rainGeo, rainMat);
+  rainLines.visible = false;
+  fxGroup.add(rainLines);
+
+  // Burst Spell Trigger (clicking any shop window or fireplace!)
+  function spawnSpellBurst(worldPos, hexColor, isFireplace = false) {
+    const count = isFireplace ? 72 : 48;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const vel = [];
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = worldPos.x + (Math.random() - 0.5) * 1.4;
+      pos[i * 3 + 1] = worldPos.y + (Math.random() - 0.5) * 1.4;
+      pos[i * 3 + 2] = worldPos.z + (Math.random() - 0.5) * 1.4;
+      vel.push(new THREE.Vector3(
+        (Math.random() - 0.5) * (isFireplace ? 3.5 : 4.2),
+        isFireplace ? 3.0 + Math.random() * 5.8 : 1.5 + Math.random() * 3.8,
+        (Math.random() - 0.5) * (isFireplace ? 3.5 : 4.2)
+      ));
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      map: TEX.glow, color: hexColor, size: isFireplace ? 1.25 : 0.95,
+      transparent: true, opacity: 1.0, blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const pts = new THREE.Points(geo, mat);
+    fxGroup.add(pts);
+
+    // Original levitating enchanted orbs/books for shop windows
+    const floaters = [];
+    if (!isFireplace) {
+      const fGeo = new THREE.OctahedronGeometry(0.26, 0);
+      const fMat = new THREE.MeshBasicMaterial({ color: hexColor, transparent: true, opacity: 0.95 });
+      for (let i = 0; i < 4; i++) {
+        const m = new THREE.Mesh(fGeo, fMat);
+        m.position.set(worldPos.x + (i - 1.5) * 0.72, worldPos.y - 0.4, worldPos.z + 0.9);
+        fxGroup.add(m);
+        floaters.push({ mesh: m, startY: m.position.y, phase: i * 1.1 });
+      }
+    }
+    activeSpells.push({ pts, geo, mat, vel, floaters, age: 0, life: 2.3 });
+  }
+
+  /* =========================================================================
+     10. FULL WORLD REBUILD & SCENE MODE SWITCHING
+  ========================================================================= */
+  function rebuildWorld(preserveCamera = true) {
+    interactables = [];
+    flickeringLights = [];
+    glowSprites = [];
+    flooFlames = [];
+    sculptureRings = [];
+    windowEmissiveMats = [];
+    lampEmissiveMats = [];
+    shopCounter = 0;
+
+    const isCut = state.scene === 'cutaway';
+    buildParisQuarter(isCut);
+    buildMetroTunnel();
+    buildMinistryAtrium(isCut);
+    buildCutawayPlinth();
+    applySceneLayout();
+    applyAtmosphereAndLighting();
+
+    if (!preserveCamera) jumpCameraPreset(state.cameraPreset, false);
+    document.getElementById('hud-seed').textContent = state.seed;
+  }
+
+  function applySceneLayout() {
+    const mode = state.scene;
+    if (mode === 'paris') {
+      parisGroup.visible = true; parisGroup.position.set(0, 0, 0);
+      metroGroup.visible = false;
+      atriumGroup.visible = false;
+      cutawayBaseGroup.visible = false;
+      skyDome.visible = true;
+      scene.environment = envParis;
+      dustMat.color.setHex(0xffd27a);
+      document.getElementById('hud-scene').textContent = '1920s Paris Quarter';
+      document.getElementById('scene-dot').className = 'stat-dot paris';
+    } else if (mode === 'atrium') {
+      parisGroup.visible = false;
+      metroGroup.visible = false;
+      atriumGroup.visible = true; atriumGroup.position.set(0, 0, 0);
+      cutawayBaseGroup.visible = false;
+      skyDome.visible = false;
+      scene.environment = envAtrium;
+      dustMat.color.setHex(0x62f5b4);
+      document.getElementById('hud-scene').textContent = '1990s Ministry Atrium';
+      document.getElementById('scene-dot').className = 'stat-dot';
+    } else {
+      parisGroup.visible = true; parisGroup.position.set(-41, 0, 0);
+      metroGroup.visible = true; metroGroup.position.set(0, 0, -5);
+      atriumGroup.visible = true; atriumGroup.position.set(42, 0, -2);
+      cutawayBaseGroup.visible = true;
+      skyDome.visible = true;
+      scene.environment = envParis;
+      dustMat.color.setHex(0x9ef7ce);
+      document.getElementById('hud-scene').textContent = 'Cutaway Diorama Overview';
+      document.getElementById('scene-dot').className = 'stat-dot cutaway';
+    }
+
+    document.querySelectorAll('.dock-btn[data-scene]').forEach(b => {
+      b.classList.toggle('active', b.dataset.scene === mode);
+    });
+    document.getElementById('sel-scene').value = mode;
+    updatePaperPlaneVisibility();
+  }
+
+  function updatePaperPlaneVisibility() {
+    for (let i = 0; i < paperPlaneMeshes.length; i++) {
+      paperPlaneMeshes[i].visible = i < state.paperPlanes;
+    }
+  }
+
+  /* Live Tile Tone swap without full rebuild */
+  function applyTileToneLive() {
+    const t = TILE_TONES[state.tileTone] || TILE_TONES.emerald;
+    const tex = getMinistryTileTexture(state.tileTone);
+    ministryTileMats.forEach(m => { m.map = tex; m.roughness = t.spec; m.needsUpdate = true; });
+    applyAtmosphereAndLighting();
+  }
+
+  /* =========================================================================
+     11. LIGHTING & ATMOSPHERE ENGINE
+  ========================================================================= */
+  function applyAtmosphereAndLighting() {
+    const m = MOOD_PRESETS[state.mood] || MOOD_PRESETS.dusk;
+    const t = TILE_TONES[state.tileTone] || TILE_TONES.emerald;
+
+    renderer.toneMappingExposure = state.exposure;
+
+    // Key light height (elevation angle 10..85°) & azimuth
+    const elevRad = (state.keyHeight * Math.PI) / 180;
+    const azRad = m.sunAzimuth;
+    const dist = 78;
+    keyLight.position.set(
+      Math.cos(elevRad) * Math.sin(azRad) * dist,
+      Math.sin(elevRad) * dist,
+      Math.cos(elevRad) * Math.cos(azRad) * dist
+    );
+    skyMat.uniforms.sunDir.value.copy(keyLight.position).normalize();
+
+    if (state.scene === 'atrium') {
+      scene.background = new THREE.Color(t.fog);
+      scene.fog = new THREE.FogExp2(t.fog, 0.001 + state.fogDensity * 0.0062);
+      keyLight.color.setHex(0xffe8b8);
+      keyLight.intensity = state.keyPower * 0.52;
+      hemiLight.color.setHex(0xbad6c8);
+      hemiLight.groundColor.setHex(0x0c1a14);
+      hemiLight.intensity = state.ambientFill * 0.68;
+      fillLight.color.setHex(0xffc966);
+      fillLight.intensity = 0.68 * state.ambientFill;
+      rainLines.visible = false;
+    } else if (state.scene === 'cutaway') {
+      scene.background = new THREE.Color(m.fogCutaway);
+      scene.fog = new THREE.FogExp2(m.fogCutaway, 0.0008 + state.fogDensity * 0.0038);
+      skyMat.uniforms.topColor.value.setHex(0x0c111a);
+      skyMat.uniforms.midColor.value.setHex(0x182132);
+      skyMat.uniforms.horizonColor.value.setHex(0x283348);
+      skyMat.uniforms.starStrength.value = 0.35;
+      keyLight.color.setHex(m.keyColor);
+      keyLight.intensity = state.keyPower * 1.05;
+      hemiLight.color.setHex(0xb8c8f0);
+      hemiLight.groundColor.setHex(0x282422);
+      hemiLight.intensity = state.ambientFill * 1.05;
+      fillLight.color.setHex(0x6edba8);
+      fillLight.intensity = 0.45 * state.ambientFill;
+      rainLines.visible = false;
+    } else {
+      // 1920s Paris Outdoor
+      scene.background = new THREE.Color(m.fogParis);
+      scene.fog = new THREE.FogExp2(m.fogParis, 0.0022 + state.fogDensity * 0.014);
+      skyMat.uniforms.topColor.value.setHex(m.skyTop);
+      skyMat.uniforms.midColor.value.setHex(m.skyMid);
+      skyMat.uniforms.horizonColor.value.setHex(m.skyHorizon);
+      skyMat.uniforms.starStrength.value = state.mood === 'dawn' ? 0.05 : state.mood === 'dusk' ? 0.42 : 0.0;
+      keyLight.color.setHex(m.keyColor);
+      keyLight.intensity = state.keyPower * (m.keyBase / 1.35);
+      hemiLight.color.setHex(m.hemiSky);
+      hemiLight.groundColor.setHex(m.hemiGround);
+      hemiLight.intensity = state.ambientFill * (m.ambientBase / 0.62);
+      fillLight.color.setHex(0x7094cf);
+      fillLight.intensity = 0.38 * state.ambientFill;
+      rainLines.visible = state.mood === 'rain';
+    }
+
+    // Rainy Night wet cobblestone sheen boost!
+    if (cobbleMat) {
+      cobbleMat.roughness = state.mood === 'rain' ? 0.28 : 0.78;
+      cobbleMat.metalness = state.mood === 'rain' ? 0.30 : 0.05;
+    }
+    windowEmissiveMats.forEach(mat => { mat.emissiveIntensity = m.windowGlow * 0.95; });
+    dustMat.opacity = clamp(0.14 + state.magicIntensity * 0.42, 0, 0.82);
+    dustMat.size = 0.28 + state.magicIntensity * 0.16;
+    dustPoints.visible = state.magicIntensity > 0.02;
+  }
+
+  /* =========================================================================
+     12. CAMERA PRESETS & ANIMATED MÉTRO-FLOO TRANSITION
+  ========================================================================= */
+  function getPresetPose(preset, mode = state.scene) {
+    if (mode === 'paris') {
+      switch (preset) {
+        case 'overhead': return { pos: [8, 56, 40], target: [4, 2, -6] };
+        case 'walk':     return { pos: [0.8, 3.8, 17.5], target: [-2.8, 6.2, -13] };
+        case 'lookup':   return { pos: [-3.5, 3.2, 1.5], target: [-15.8, 12.2, -14.2] };
+        default:         return { pos: [5.8, 22.5, 34.5], target: [-2.2, 5.4, -10] };
+      }
+    } else if (mode === 'atrium') {
+      const h = state.floors * 4.6 + 7.5;
+      const l = state.hallLength;
+      switch (preset) {
+        case 'overhead': return { pos: [0, h - 7.5, l * 0.43], target: [0, 5.2, -l * 0.14] };
+        case 'walk':     return { pos: [0, 3.8, l * 0.37], target: [0, 7.6, -l * 0.16] };
+        case 'lookup':   return { pos: [-4.8, 3.2, l * 0.20], target: [0, h * 0.38, -l * 0.16] };
+        default:         return { pos: [6.8, 9.2, l * 0.38], target: [2.2, 8.0, -l * 0.14] };
+      }
+    } else {
+      // Cutaway Diorama centered cleanly in the open canvas space left of the World Inspector!
+      switch (preset) {
+        case 'overhead': return { pos: [18, 140, 76], target: [18, 4, -4] };
+        case 'walk':     return { pos: [8, 16, 48], target: [6, 7.5, -6] };
+        case 'lookup':   return { pos: [26, 12, 46], target: [42, 12, -6] };
+        default:         return { pos: [22, 54, 152], target: [18, 7, -4] };
+      }
+    }
+  }
+
+  function jumpCameraPreset(preset, smooth = true) {
+    if (preset === 'tour') {
+      state.autoTour = true;
+      state.cameraPreset = 'tour';
+      syncCameraButtons('tour');
+      showToast('Auto Tour', 'Orbiting smoothly · Drag to take manual control', 'gold');
+      return;
+    }
+    state.autoTour = false;
+    state.cameraPreset = preset;
+    syncCameraButtons(preset);
+    const pose = getPresetPose(preset);
+    if (!smooth) {
+      camAnim = null;
+      camera.position.set(...pose.pos);
+      controls.target.set(...pose.target);
+      controls.update();
+    } else {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: new THREE.Vector3(...pose.pos),
+        startTarget: controls.target.clone(),
+        endTarget: new THREE.Vector3(...pose.target),
+        t: 0, dur: 0.78
+      };
+    }
+  }
+
+  function syncCameraButtons(active) {
+    document.querySelectorAll('[data-cam]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cam === active);
+    });
+  }
+
+  /* Signature Art Nouveau Métro-Floo Green Flame Transition! */
+  let flooTransition = null;
+  const veil = document.getElementById('transition-veil');
+  const caption = document.getElementById('transition-caption');
+
+  function triggerMetroFlooTransition(targetMode) {
+    if (flooTransition) return;
+    const dest = targetMode || (state.scene === 'atrium' ? 'paris' : 'atrium');
+    const goingToAtrium = dest === 'atrium';
+    playTransitionWhoosh();
+
+    caption.innerHTML = goingToAtrium
+      ? 'MÉTRO · ÉMERAUDE<span>Ascending via Emerald Flame → British Ministry Atrium</span>'
+      : 'MÉTRO · ÉMERAUDE<span>Returning via Emerald Flame → 1920s Paris Quarter</span>';
+
+    flooTransition = {
+      t: 0, dur: 1.85, dest, swapped: false,
+      startPos: camera.position.clone(),
+      startTarget: controls.target.clone()
+    };
+    spawnSpellBurst(controls.target.clone(), 0x22f594, true);
+  }
+
+  /* =========================================================================
+     13. RAYCASTING INTERACTION: CLICK SHOP WINDOWS & FIREPLACES
+  ========================================================================= */
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let downXY = null;
+
+  renderer.domElement.addEventListener('pointerdown', e => { downXY = [e.clientX, e.clientY]; });
+  renderer.domElement.addEventListener('pointerup', e => {
+    if (!downXY) return;
+    const dist = Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]);
+    downXY = null;
+    if (dist > 6) return; // Ignore orbit drags!
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+
+    const hits = raycaster.intersectObjects(interactables, false);
+    if (!hits.length) return;
+    const hit = hits[0];
+    const data = hit.object.userData;
+
+    if (data.interactable === 'fireplace') {
+      const f = data.flame;
+      if (f) {
+        f.colorIndex = (f.colorIndex + 1) % FLAME_PALETTE.length;
+        const pal = FLAME_PALETTE[f.colorIndex];
+        f.outerMat.color.setHex(pal.hex);
+        f.coreMat.color.setHex(pal.core);
+        f.sprite.material.color.setHex(pal.hex);
+        if (f.light) f.light.color.setHex(pal.light);
+        f.surge = 1.6;
+        spawnSpellBurst(hit.point, pal.hex, true);
+        playSpellChime('floo');
+        if (data.isPortal) {
+          showToast('Métro-Floo Ignited', `${pal.name} · Entering transit`, 'emerald');
+          setTimeout(() => triggerMetroFlooTransition(state.scene === 'atrium' ? 'paris' : 'atrium'), 240);
+        } else {
+          showToast('Hearth Enchanted', `${data.name} shifted to ${pal.name}`, 'emerald');
+        }
+      }
+    } else if (data.interactable === 'shop') {
+      const colors = [0xffe07d, 0x3ef0a0, 0xd488ff, 0x72ccff];
+      const col = colors[(data.id + Math.floor(Math.random() * 4)) % colors.length];
+      data.winMat.emissive.setHex(col);
+      data.winMat.emissiveIntensity = 2.6;
+      setTimeout(() => {
+        if (data.winMat) data.winMat.emissiveIntensity = MOOD_PRESETS[state.mood].windowGlow * 0.95;
+      }, 1500);
+      spawnSpellBurst(hit.point, col, false);
+      playSpellChime('shop');
+      showToast('Spell Cast · Levitatio', `${data.shopName} illuminated`, 'gold');
+    }
+  });
+
+  /* Subtle hover cursor feedback */
+  renderer.domElement.addEventListener('pointermove', e => {
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(interactables, false);
+    viewport.style.cursor = hits.length ? 'pointer' : 'grab';
+  });
+
+  /* Toast Helper */
+  let toastTimer = null;
+  function showToast(title, msg, tone = 'emerald') {
+    const el = document.getElementById('spell-toast');
+    el.className = `spell-toast visible ${tone}`;
+    el.innerHTML = `<strong>${title}</strong> · ${msg}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('visible'), 3000);
+  }
+
+  /* =========================================================================
+     14. UI BINDINGS (EVERY PARAMETER LIVE!)
+  ========================================================================= */
+  function updateSliderTrack(input) {
+    const min = parseFloat(input.min), max = parseFloat(input.max), val = parseFloat(input.value);
+    const pct = ((val - min) / (max - min)) * 100;
+    input.style.setProperty('--pct', pct + '%');
+  }
+  document.querySelectorAll('input[type="range"].ctrl-slider').forEach(updateSliderTrack);
+
+  // Accordion section toggles
+  document.querySelectorAll('.section-head').forEach(head => {
+    head.addEventListener('click', () => head.parentElement.classList.toggle('collapsed'));
+  });
+
+  // Panel collapse / open
+  const editorPanel = document.getElementById('editor-panel');
+  const openFab = document.getElementById('panel-open-btn');
+  document.getElementById('panel-close-btn').addEventListener('click', () => {
+    editorPanel.classList.add('collapsed'); openFab.classList.add('visible');
+  });
+  openFab.addEventListener('click', () => {
+    editorPanel.classList.remove('collapsed'); openFab.classList.remove('visible');
+  });
+
+  // Audio toggle
+  const audioBtn = document.getElementById('btn-audio');
+  audioBtn.addEventListener('click', () => {
+    state.audioEnabled = !state.audioEnabled;
+    audioBtn.classList.toggle('muted', !state.audioEnabled);
+    audioBtn.title = state.audioEnabled ? 'Mute spell audio' : 'Unmute spell audio';
+  });
+
+  // Scene switching (instant from dropdown/dock, or green-flame portal from Métro-Floo buttons!)
+  let pendingRebuild = false;
+  function scheduleRebuild() {
+    if (pendingRebuild) return;
+    pendingRebuild = true;
+    requestAnimationFrame(() => {
+      pendingRebuild = false;
+      rebuildWorld(true);
+    });
+  }
+
+  function switchSceneInstant(target) {
+    if (state.scene === target) return;
+    state.scene = target;
+    rebuildWorld(true);
+    jumpCameraPreset('orbit', true);
+    showToast('Scene Switched', target === 'paris' ? '1920s Paris Quarter' : target === 'atrium' ? '1990s Ministry Atrium' : 'Cutaway Overview', target === 'atrium' ? 'emerald' : 'gold');
+  }
+
+  document.getElementById('sel-scene').addEventListener('change', e => switchSceneInstant(e.target.value));
+  document.querySelectorAll('.dock-btn[data-scene]').forEach(b => {
+    b.addEventListener('click', () => switchSceneInstant(b.dataset.scene));
+  });
+  document.getElementById('btn-metro-floo').addEventListener('click', () => triggerMetroFlooTransition());
+  document.getElementById('btn-panel-floo').addEventListener('click', () => triggerMetroFlooTransition());
+
+  // Camera buttons
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.addEventListener('click', () => jumpCameraPreset(btn.dataset.cam, true));
+  });
+
+  // Paris sliders/dropdowns
+  const bindRange = (id, valId, fmt, key, action) => {
+    const el = document.getElementById(id);
+    const out = document.getElementById(valId);
+    el.addEventListener('input', () => {
+      const v = parseFloat(el.value);
+      state[key] = v;
+      out.textContent = fmt(v);
+      updateSliderTrack(el);
+      action(v);
+    });
+  };
+  bindRange('rng-density', 'val-density', v => v.toFixed(2), 'density', scheduleRebuild);
+  bindRange('rng-storeys', 'val-storeys', v => String(Math.round(v)), 'storeys', scheduleRebuild);
+  bindRange('rng-variance', 'val-variance', v => v.toFixed(2), 'variance', scheduleRebuild);
+  bindRange('rng-cafe', 'val-cafe', v => Math.round(v) + '%', 'cafeRatio', scheduleRebuild);
+  document.getElementById('sel-roof').addEventListener('change', e => { state.roofStyle = e.target.value; scheduleRebuild(); });
+
+  // Atrium sliders/dropdowns
+  bindRange('rng-floors', 'val-floors', v => String(Math.round(v)), 'floors', scheduleRebuild);
+  bindRange('rng-length', 'val-length', v => Math.round(v) + 'm', 'hallLength', scheduleRebuild);
+  bindRange('rng-fireplaces', 'val-fireplaces', v => String(Math.round(v)), 'fireplaces', scheduleRebuild);
+  bindRange('rng-planes', 'val-planes', v => String(Math.round(v)), 'paperPlanes', updatePaperPlaneVisibility);
+  document.getElementById('sel-tile').addEventListener('change', e => { state.tileTone = e.target.value; applyTileToneLive(); });
+
+  // Atmosphere controls
+  document.getElementById('sel-mood').addEventListener('change', e => { state.mood = e.target.value; applyAtmosphereAndLighting(); });
+  bindRange('rng-fog', 'val-fog', v => v.toFixed(2), 'fogDensity', applyAtmosphereAndLighting);
+  bindRange('rng-magic', 'val-magic', v => v.toFixed(2), 'magicIntensity', applyAtmosphereAndLighting);
+
+  // Lighting controls
+  bindRange('rng-exposure', 'val-exposure', v => v.toFixed(2), 'exposure', applyAtmosphereAndLighting);
+  bindRange('rng-ambient', 'val-ambient', v => v.toFixed(2), 'ambientFill', applyAtmosphereAndLighting);
+  bindRange('rng-keypow', 'val-keypow', v => v.toFixed(2), 'keyPower', applyAtmosphereAndLighting);
+  bindRange('rng-keyh', 'val-keyh', v => Math.round(v) + '°', 'keyHeight', applyAtmosphereAndLighting);
+
+  // Seed & Regenerate
+  const seedInput = document.getElementById('input-seed');
+  seedInput.addEventListener('change', () => {
+    state.seed = seedInput.value.trim() || '1927';
+    seedInput.value = state.seed;
+    rebuildWorld(true);
+    showToast('Seed Applied', `World regenerated from seed ${state.seed}`, 'gold');
+  });
+  document.getElementById('btn-rand-seed').addEventListener('click', () => {
+    const ns = String(1000 + Math.floor(Math.random() * 8999));
+    state.seed = ns; seedInput.value = ns;
+    rebuildWorld(true);
+    showToast('New Seed Generated', `Seed ${ns} active`, 'gold');
+  });
+  document.getElementById('btn-regenerate').addEventListener('click', () => {
+    state.seed = seedInput.value.trim() || '1927';
+    rebuildWorld(true);
+    showToast('World Regenerated', `Exact deterministic build for seed ${state.seed}`, 'emerald');
+  });
+
+  // Resize handler
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  /* =========================================================================
+     15. MAIN ANIMATION LOOP & TELEMETRY
+  ========================================================================= */
+  const clock = new THREE.Clock();
+  const fpsEl = document.getElementById('hud-fps');
+  let fpsAccum = 0, fpsFrames = 0;
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const dt = Math.min(clock.getDelta(), 0.05);
+    const t = clock.elapsedTime;
+
+    // FPS counter
+    fpsAccum += dt; fpsFrames++;
+    if (fpsAccum >= 0.45) {
+      fpsEl.textContent = String(Math.round(fpsFrames / fpsAccum));
+      fpsAccum = 0; fpsFrames = 0;
+    }
+
+    // One-shot smooth camera preset transition (never fights user!)
+    if (camAnim) {
+      camAnim.t += dt / camAnim.dur;
+      const e = 1 - Math.pow(1 - Math.min(camAnim.t, 1), 3);
+      camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, e);
+      controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, e);
+      if (camAnim.t >= 1) camAnim = null;
+    }
+
+    // Gentle Auto Tour orbit (automatically stopped on manual drag!)
+    if (state.autoTour && !flooTransition) {
+      const target = controls.target;
+      const off = camera.position.clone().sub(target);
+      const r = Math.hypot(off.x, off.z);
+      const a = Math.atan2(off.x, off.z) + dt * 0.19;
+      camera.position.x = target.x + Math.sin(a) * r;
+      camera.position.z = target.z + Math.cos(a) * r;
+    }
+
+    // Art Nouveau Métro-Floo Emerald Flame Transition Sequence + 3D swirling particle vortex!
+    if (flooTransition) {
+      flooTransition.t += dt;
+      const p = clamp(flooTransition.t / flooTransition.dur, 0, 1);
+      const bell = Math.sin(p * Math.PI);
+      veil.style.opacity = String(Math.pow(bell, 1.45) * 0.92);
+      caption.style.opacity = String(p > 0.18 && p < 0.84 ? Math.min(1, bell * 1.45) : 0);
+      camera.fov = 46 + bell * 18;
+      camera.updateProjectionMatrix();
+
+      // Attach swirling 3D emerald particles right in front of the camera lens
+      vortexPoints.visible = true;
+      vortexPoints.position.copy(camera.position);
+      vortexPoints.quaternion.copy(camera.quaternion);
+      vortexMat.opacity = Math.min(1, bell * 1.3);
+      const vp = vortexGeo.attributes.position.array;
+      for (let i = 0; i < vortexCount; i++) {
+        vortexAngles[i] += dt * (4.5 + bell * 5.0);
+        const r = vortexRadii[i] * (0.55 + (1 - bell) * 0.85);
+        vp[i * 3] = Math.cos(vortexAngles[i]) * r;
+        vp[i * 3 + 1] = Math.sin(vortexAngles[i]) * r;
+        vp[i * 3 + 2] += dt * 16;
+        if (vp[i * 3 + 2] > -0.5) vp[i * 3 + 2] = -18;
+      }
+      vortexGeo.attributes.position.needsUpdate = true;
+
+      if (p >= 0.5 && !flooTransition.swapped) {
+        flooTransition.swapped = true;
+        state.scene = flooTransition.dest;
+        rebuildWorld(true);
+        const pose = getPresetPose('orbit', state.scene);
+        camera.position.set(...pose.pos);
+        controls.target.set(...pose.target);
+        controls.update();
+      }
+      if (p >= 1) {
+        veil.style.opacity = '0';
+        caption.style.opacity = '0';
+        vortexPoints.visible = false;
+        vortexMat.opacity = 0;
+        camera.fov = 46; camera.updateProjectionMatrix();
+        flooTransition = null;
+      }
+    }
+
+    // Animate flickering gas lamps & emerald hearths
+    const mBoost = state.scene === 'atrium' ? 1.0 : MOOD_PRESETS[state.mood].lampBoost;
+    for (let i = 0; i < flickeringLights.length; i++) {
+      const f = flickeringLights[i];
+      const wave = Math.sin(t * 5.2 + f.phase) * 0.55 + Math.sin(t * 11.7 + f.phase * 1.7) * 0.45;
+      f.light.intensity = (f.base + wave * f.amp) * (f.category === 'lamp' ? mBoost : 1.0);
+    }
+
+    // Animate flames
+    for (let i = 0; i < flooFlames.length; i++) {
+      const f = flooFlames[i];
+      if (f.surge > 0) f.surge = Math.max(0, f.surge - dt * 1.8);
+      const s = (1 + f.surge * 0.85) * (0.9 + Math.sin(t * 7.8 + f.phase) * 0.14);
+      f.core.scale.set(1, s, 1);
+      f.sprite.scale.setScalar((4.0 + f.surge * 4.5) * f.baseScale * (0.92 + Math.sin(t * 6.5 + f.phase) * 0.08));
+      f.parts.forEach((pt, idx) => {
+        pt.scale.y = (0.78 + (idx % 2) * 0.28) * s * (0.85 + Math.sin(t * 9.0 + idx + f.phase) * 0.18);
+      });
+    }
+
+    // Animate fountain water ripples & golden abstract sculpture
+    if (waterUniforms) waterUniforms.time.value = t;
+    if (sculptureCore) {
+      sculptureCore.rotation.y = t * 0.55;
+      sculptureCore.rotation.x = Math.sin(t * 0.7) * 0.28;
+      sculptureCore.position.y = 8.4 + Math.sin(t * 1.45) * 0.36;
+    }
+    sculptureRings.forEach(sr => { sr.mesh.rotation[sr.axis] += dt * sr.speed; });
+    liftDials.forEach((hand, i) => { hand.rotation.z = Math.sin(t * 0.42 + i * 1.8) * 1.2; });
+
+    // Animate flying paper-plane memos in Ministry Atrium
+    for (let i = 0; i < paperPlaneMeshes.length; i++) {
+      const mesh = paperPlaneMeshes[i];
+      if (!mesh.visible) continue;
+      const d = paperPlanesData[i];
+      const ang = t * d.speed + d.phase;
+      const x = Math.cos(ang) * d.rx;
+      const z = Math.sin(ang * 0.85) * d.rz;
+      const y = d.yBase + Math.sin(ang * 2.2) * d.yAmp;
+      const nx = Math.cos(ang + 0.08 * Math.sign(d.speed)) * d.rx;
+      const nz = Math.sin((ang + 0.08 * Math.sign(d.speed)) * 0.85) * d.rz;
+      const ny = d.yBase + Math.sin((ang + 0.08 * Math.sign(d.speed)) * 2.2) * d.yAmp;
+      mesh.position.set(x, y, z);
+      mesh.lookAt(nx, ny, nz);
+    }
+
+    // Animate ambient drifting magic particles
+    if (dustPoints.visible) {
+      const posArr = dustGeo.attributes.position.array;
+      for (let i = 0; i < ambientDustCount; i++) {
+        posArr[i * 3 + 1] += dt * (0.4 + state.magicIntensity * 0.45);
+        posArr[i * 3] += Math.sin(t * 0.8 + dustSeed[i]) * dt * 0.35;
+        if (posArr[i * 3 + 1] > 30) posArr[i * 3 + 1] = 0.6;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+    }
+
+    // Animate rain streaks (Rainy Night)
+    if (rainLines.visible) {
+      const rArr = rainGeo.attributes.position.array;
+      for (let i = 0; i < rainCount; i++) {
+        rArr[i * 6 + 1] -= dt * 36;
+        rArr[i * 6 + 4] -= dt * 36;
+        if (rArr[i * 6 + 1] < 0) {
+          rArr[i * 6 + 1] = 44; rArr[i * 6 + 4] = 42.55;
+        }
+      }
+      rainGeo.attributes.position.needsUpdate = true;
+    }
+
+    // Animate active spell bursts & levitating objects
+    for (let i = activeSpells.length - 1; i >= 0; i--) {
+      const sp = activeSpells[i];
+      sp.age += dt;
+      const ratio = 1 - sp.age / sp.life;
+      if (ratio <= 0) {
+        fxGroup.remove(sp.pts);
+        sp.geo.dispose(); sp.mat.dispose();
+        sp.floaters.forEach(fl => { fxGroup.remove(fl.mesh); });
+        activeSpells.splice(i, 1);
+        continue;
+      }
+      const pa = sp.geo.attributes.position.array;
+      for (let k = 0; k < sp.vel.length; k++) {
+        pa[k * 3] += sp.vel[k].x * dt;
+        pa[k * 3 + 1] += sp.vel[k].y * dt;
+        pa[k * 3 + 2] += sp.vel[k].z * dt;
+        sp.vel[k].y -= dt * 1.4;
+      }
+      sp.geo.attributes.position.needsUpdate = true;
+      sp.mat.opacity = Math.max(0, ratio);
+      sp.floaters.forEach(fl => {
+        fl.mesh.position.y = fl.startY + (1 - ratio) * 3.8 + Math.sin(t * 5 + fl.phase) * 0.25;
+        fl.mesh.rotation.y += dt * 2.8;
+        fl.mesh.material.opacity = ratio;
+      });
+    }
+
+    controls.update();
+    renderer.render(scene, camera);
+  }
+
+  /* Initial Build */
+  rebuildWorld(false);
+  animate();
+})();
+</script>
+</body>
+</html>
