@@ -27,6 +27,7 @@ const models = {
   // Neon's default Paris camera opens facing a blank wall, so use its Street preset.
   'gemini-4-neon': { go: { paris: click('[data-cam="street"]'), atrium: select('#ctrl-scene', 'atrium') } },
   'muse-spark-1.3': { go: { atrium: click('button[data-scene="atrium"]') } },
+  'gpt-6.3-astra': { go: { atrium: select('#scene', 'Ministry atrium') } },
   'deepseek-v4.1-flash-1214': { go: { atrium: select('#scene', 'ministry') } },
 };
 
@@ -116,7 +117,7 @@ if (!only || only === 'social') {
       <div style="position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(4,10,8,.95))"></div>
       <div style="position:absolute;left:56px;bottom:48px">
         <div style="font-size:66px">Ministry of Magic</div>
-        <div style="font:27px system-ui,sans-serif;color:#d9e8df;margin-top:10px">One prompt · Six models · Procedural 3D worlds in your browser</div>
+        <div style="font:27px system-ui,sans-serif;color:#d9e8df;margin-top:10px">One prompt · Seven models · Procedural 3D worlds in your browser</div>
       </div>`, { waitUntil: 'load' });
     await page.screenshot({ path: join(root, 'screenshots', 'social-preview.jpg'), type: 'jpeg', quality: 86 });
     console.log('social-preview ok');
