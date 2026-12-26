@@ -119,9 +119,9 @@ The full brief ([prompt.md](prompt.md)) asks for:
 | :--- | ---: | ---: | :--- | :--- |
 | [Claude Opus 5.6](claude-opus-5.6.html) | 1,195.3 | 7,353 | r188 | Yes |
 | [Claude Sonnet 5.6](claude-sonnet-5.6.html) | 636.3 | 224 | r128 | Yes |
+| [GPT 6.3 Astra](gpt-6.3-astra.html) | 567.1 | 4,070 | r180 | Yes |
 | [Gemini Helium](gemini-helium.html) | 156.5 | 3,321 | r128 | No (CDN) |
 | [Gemini 4 Neon](gemini-4-neon.html) | 138.5 | 3,738 | r164 | No (CDN) |
-| [GPT 6.3 Astra](gpt-6.3-astra.html) | 567.1 | 4,070 | r180 | Yes |
 | [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) | 934.7 | 4,489 | r160 | Yes |
 | [Muse Spark 1.3](muse-spark-1.3.html) | 4,738.3 | 2,535 | r186 | Yes |
 | [Grok Bot](grok-bot.html) | 675.8 | 5,033 | r188 | Yes |

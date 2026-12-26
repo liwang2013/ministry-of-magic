@@ -119,9 +119,9 @@
 | :--- | ---: | ---: | :--- | :--- |
 | [Claude Opus 5.6](claude-opus-5.6.html) | 1,195.3 | 7,353 | r188 | 是 |
 | [Claude Sonnet 5.6](claude-sonnet-5.6.html) | 636.3 | 224 | r128 | 是 |
+| [GPT 6.3 Astra](gpt-6.3-astra.html) | 567.1 | 4,070 | r180 | 是 |
 | [Gemini Helium](gemini-helium.html) | 156.5 | 3,321 | r128 | 否(依赖 CDN) |
 | [Gemini 4 Neon](gemini-4-neon.html) | 138.5 | 3,738 | r164 | 否(依赖 CDN) |
-| [GPT 6.3 Astra](gpt-6.3-astra.html) | 567.1 | 4,070 | r180 | 是 |
 | [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) | 934.7 | 4,489 | r160 | 是 |
 | [Muse Spark 1.3](muse-spark-1.3.html) | 4,738.3 | 2,535 | r186 | 是 |
 | [Grok Bot](grok-bot.html) | 675.8 | 5,033 | r188 | 是 |
