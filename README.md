@@ -2,11 +2,11 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+<a href="https://liwang2013.github.io/ministry-of-magic/"><img src="screenshots/banner.webp" width="100%" alt="Open the live 3D gallery: eight AI-built Ministry of Magic worlds, shown in turn"></a>
+
+<p align="center"><a href="https://liwang2013.github.io/ministry-of-magic/"><b>👆 Click the image to open the live gallery and walk through all 8 worlds →</b></a></p>
+
 This visual **LLM benchmark** gives eight models the same prompt and asks each for a procedural **Three.js** world in one HTML file: a hidden wizarding quarter in 1920s Paris, an Art Nouveau métro with green flames, and a 1990s underground ministry atrium.
-
-### [▶ Open the live gallery](https://liwang2013.github.io/ministry-of-magic/)
-
-<a href="https://liwang2013.github.io/ministry-of-magic/"><img src="screenshots/social-preview.jpg" alt="Ministry of Magic"></a>
 
 [Gallery](#gallery) · [Prompt](#prompt) · [Compare](#model-comparison) · [What to look for](#what-to-look-for) · [Run locally](#run-locally)
 
@@ -145,7 +145,7 @@ git clone https://github.com/liwang2013/ministry-of-magic.git
 
 Open `index.html`, or any model's `.html` file, in a browser. No build step is needed. Claude Opus 5.6, Claude Sonnet 5.6, GPT 6.3 Astra, DeepSeek V4.1 Flash 1214, Muse Spark 1.3 and Grok Bot work offline; the two Gemini pages load Three.js from a CDN.
 
-`scripts/screenshot.mjs` re-creates the images (`npm i puppeteer-core`, then `node scripts/screenshot.mjs`). They use each page's default camera, except Gemini 4 Neon's Paris view, which uses its Street preset because the default opens facing a wall.
+`scripts/banner.mjs` rebuilds the animated banner at the top (needs `img2webp`). `scripts/screenshot.mjs` re-creates the images (`npm i puppeteer-core`, then `node scripts/screenshot.mjs`). They use each page's default camera, except Gemini 4 Neon's Paris view, which uses its Street preset because the default opens facing a wall.
 
 The eight model outputs are published as generated; only the file names were changed.
 
