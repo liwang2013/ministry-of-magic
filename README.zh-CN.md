@@ -2,7 +2,7 @@
 
 [English](README.md) · **简体中文**
 
-<a href="https://liwang2013.github.io/ministry-of-magic/"><img src="screenshots/banner.zh-CN.webp" width="100%" alt="打开在线 3D 画廊:八个 AI 生成的魔法部世界轮流展示"></a>
+<a href="https://liwang2013.github.io/ministry-of-magic/"><img src="screenshots/banner.webp" width="100%" alt="打开在线 3D 画廊:八个 AI 生成的魔法部世界轮流展示"></a>
 
 <p align="center"><a href="https://liwang2013.github.io/ministry-of-magic/"><b>👆 点击图片打开在线画廊,走进全部 8 个世界 →</b></a></p>
 
