@@ -12,6 +12,7 @@
     "gemini",
     "gpt",
     "deepseek",
-    "muse-spark"
+    "muse-spark",
+    "grok"
   ]
 }

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-This visual **LLM benchmark** gives seven models the same prompt and asks each for a procedural **Three.js** world in one HTML file: a hidden wizarding quarter in 1920s Paris, an Art Nouveau métro with green flames, and a 1990s underground ministry atrium.
+This visual **LLM benchmark** gives eight models the same prompt and asks each for a procedural **Three.js** world in one HTML file: a hidden wizarding quarter in 1920s Paris, an Art Nouveau métro with green flames, and a 1990s underground ministry atrium.
 
 ### [▶ Open the live gallery](https://liwang2013.github.io/ministry-of-magic/)
 
@@ -34,6 +34,17 @@ Click a screenshot to explore that world in your browser. Click a model name to 
   </tr>
 </table>
 
+### OpenAI
+
+#### [GPT 6.3 Astra](gpt-6.3-astra.html) · [▶ Live](https://liwang2013.github.io/ministry-of-magic/gpt-6.3-astra.html)
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/gpt-6.3-astra.html"><img src="screenshots/gpt-6.3-astra-paris.jpg" alt="GPT 6.3 Astra: Paris quarter"></a></td>
+    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/gpt-6.3-astra.html"><img src="screenshots/gpt-6.3-astra-atrium.jpg" alt="GPT 6.3 Astra: Ministry atrium"></a></td>
+  </tr>
+</table>
+
 ### Google
 
 #### [Gemini Helium](gemini-helium.html) · [▶ Live](https://liwang2013.github.io/ministry-of-magic/gemini-helium.html)
@@ -56,17 +67,6 @@ Click a screenshot to explore that world in your browser. Click a model name to 
   </tr>
 </table>
 
-### OpenAI
-
-#### [GPT 6.3 Astra](gpt-6.3-astra.html) · [▶ Live](https://liwang2013.github.io/ministry-of-magic/gpt-6.3-astra.html)
-
-<table>
-  <tr>
-    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/gpt-6.3-astra.html"><img src="screenshots/gpt-6.3-astra-paris.jpg" alt="GPT 6.3 Astra: Paris quarter"></a></td>
-    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/gpt-6.3-astra.html"><img src="screenshots/gpt-6.3-astra-atrium.jpg" alt="GPT 6.3 Astra: Ministry atrium"></a></td>
-  </tr>
-</table>
-
 ### DeepSeek
 
 #### [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) · [▶ Live](https://liwang2013.github.io/ministry-of-magic/deepseek-v4.1-flash-1214.html)
@@ -86,6 +86,17 @@ Click a screenshot to explore that world in your browser. Click a model name to 
   <tr>
     <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/muse-spark-1.3.html"><img src="screenshots/muse-spark-1.3-paris.jpg" alt="Muse Spark 1.3: Paris quarter"></a></td>
     <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/muse-spark-1.3.html"><img src="screenshots/muse-spark-1.3-atrium.jpg" alt="Muse Spark 1.3: Ministry atrium"></a></td>
+  </tr>
+</table>
+
+### xAI
+
+#### [Grok Bot](grok-bot.html) · [▶ Live](https://liwang2013.github.io/ministry-of-magic/grok-bot.html)
+
+<table>
+  <tr>
+    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/grok-bot.html"><img src="screenshots/grok-bot-paris.jpg" alt="Grok Bot: Paris quarter"></a></td>
+    <td width="50%"><a href="https://liwang2013.github.io/ministry-of-magic/grok-bot.html"><img src="screenshots/grok-bot-atrium.jpg" alt="Grok Bot: Ministry atrium"></a></td>
   </tr>
 </table>
 
@@ -113,6 +124,7 @@ The full brief ([prompt.md](prompt.md)) asks for:
 | [GPT 6.3 Astra](gpt-6.3-astra.html) | 567.1 | 4,070 | r180 | Yes |
 | [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) | 934.7 | 4,489 | r160 | Yes |
 | [Muse Spark 1.3](muse-spark-1.3.html) | 4,738.3 | 2,535 | r186 | Yes |
+| [Grok Bot](grok-bot.html) | 675.8 | 5,033 | r188 | Yes |
 
 Size and line count include any bundled library code, so they are not a measure of how much each model wrote. 1 KB = 1,000 bytes. No scores or ranking are given: open the worlds and judge for yourself.
 
@@ -131,11 +143,11 @@ Size and line count include any bundled library code, so they are not a measure 
 git clone https://github.com/liwang2013/ministry-of-magic.git
 ```
 
-Open `index.html`, or any model's `.html` file, in a browser. No build step is needed. Claude Opus 5.6, Claude Sonnet 5.6, GPT 6.3 Astra, DeepSeek V4.1 Flash 1214 and Muse Spark 1.3 work offline; the two Gemini pages load Three.js from a CDN.
+Open `index.html`, or any model's `.html` file, in a browser. No build step is needed. Claude Opus 5.6, Claude Sonnet 5.6, GPT 6.3 Astra, DeepSeek V4.1 Flash 1214, Muse Spark 1.3 and Grok Bot work offline; the two Gemini pages load Three.js from a CDN.
 
 `scripts/screenshot.mjs` re-creates the images (`npm i puppeteer-core`, then `node scripts/screenshot.mjs`). They use each page's default camera, except Gemini 4 Neon's Paris view, which uses its Street preset because the default opens facing a wall.
 
-The seven model outputs are published as generated; only the file names were changed.
+The eight model outputs are published as generated; only the file names were changed.
 
 ## Disclaimer
 
