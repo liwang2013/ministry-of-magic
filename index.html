@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ministry of Magic · One prompt, eight procedural 3D worlds</title>
-<meta name="description" content="A visual LLM benchmark: eight models turn one prompt into an interactive Three.js world, from a hidden 1920s Paris street to a 1990s underground ministry hall.">
+<title>Ministry of Magic · One prompt, nine procedural 3D worlds</title>
+<meta name="description" content="A visual LLM benchmark: nine models turn one prompt into an interactive Three.js world, from a hidden 1920s Paris street to a 1990s underground ministry hall.">
 <meta name="theme-color" content="#06100c">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ministry of Magic · One prompt, eight procedural 3D worlds">
-<meta property="og:description" content="Walk through eight AI-built Three.js worlds in your browser and compare them side by side.">
+<meta property="og:title" content="Ministry of Magic · One prompt, nine procedural 3D worlds">
+<meta property="og:description" content="Walk through nine AI-built Three.js worlds in your browser and compare them side by side.">
 <meta property="og:url" content="https://liwang2013.github.io/ministry-of-magic/">
 <meta property="og:image" content="https://liwang2013.github.io/ministry-of-magic/screenshots/social-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -159,7 +159,7 @@ footer p+p{margin-top:8px}
   <div class="wrap">
     <p class="eyebrow" data-i="eyebrow">A visual LLM benchmark</p>
     <h1>Ministry of Magic</h1>
-    <p class="lede" data-i="lede">One prompt. Eight models. Each built a procedural 3D world in a single HTML file, from a hidden wizarding street in 1920s Paris to the green-tiled Ministry hall of 1990s London.</p>
+    <p class="lede" data-i="lede">One prompt. Nine models. Each built a procedural 3D world in a single HTML file, from a hidden wizarding street in 1920s Paris to the green-tiled Ministry hall of 1990s London.</p>
     <div class="cta">
       <a class="btn primary" href="#worlds" data-i="ctaEnter">Enter the worlds ↓</a>
       <a class="btn" href="#compare" data-i="ctaCompare">Compare side by side</a>
@@ -180,7 +180,7 @@ footer p+p{margin-top:8px}
   <section id="worlds" class="wrap">
     <div class="head reveal">
       <div>
-        <h2 data-i="wTitle">Eight worlds</h2>
+        <h2 data-i="wTitle">Nine worlds</h2>
         <p class="sub" data-i="wSub">Click a screenshot to open the live world. Drag to orbit, change the settings, and click shop windows or fireplaces to cast a spell.</p>
       </div>
       <div class="seg" id="allScene" role="group" aria-label="Scene for all cards">
@@ -260,6 +260,7 @@ const MODELS = [
   { id:'claude-opus-5.6',   name:'Claude Opus 5.6',   vendor:'Anthropic', size:'1,195.3', lines:'7,353', three:'r188', offline:true },
   { id:'claude-sonnet-5.6', name:'Claude Sonnet 5.6', vendor:'Anthropic', size:'636.3',   lines:'224',   three:'r128', offline:true },
   { id:'gpt-6.3-astra',     name:'GPT 6.3 Astra',     vendor:'OpenAI',    size:'567.1', lines:'4,070', three:'r180', offline:true },
+  { id:'gpt-6.2-sol',       name:'GPT 6.2 Sol',       vendor:'OpenAI',    size:'526.8', lines:'3,878', three:'r160', offline:true },
   { id:'gemini-helium',     name:'Gemini Helium',     vendor:'Google',    size:'156.5',   lines:'3,321', three:'r128', offline:false },
   { id:'gemini-4-neon',     name:'Gemini 4 Neon',     vendor:'Google',    size:'138.5',   lines:'3,738', three:'r164', offline:false, hint:true },
   { id:'deepseek-v4.1-flash-1214', name:'DeepSeek V4.1 Flash 1214', vendor:'DeepSeek', size:'934.7', lines:'4,489', three:'r160', offline:true },
@@ -270,13 +271,13 @@ const MODELS = [
 const ZH = {
   navWorlds:'作品', navCompare:'对比', navPrompt:'题目',
   eyebrow:'可视化大模型评测',
-  lede:'同一段提示词,八个模型。每个模型用一个 HTML 文件生成一座程序化 3D 世界:从 1920 年代巴黎的隐秘巫师街区,到 1990 年代伦敦绿砖砌成的魔法部大厅。',
+  lede:'同一段提示词,九个模型。每个模型用一个 HTML 文件生成一座程序化 3D 世界:从 1920 年代巴黎的隐秘巫师街区,到 1990 年代伦敦绿砖砌成的魔法部大厅。',
   ctaEnter:'进入世界 ↓', ctaCompare:'左右对比',
   desktop:'3D 场景比较吃性能,建议用带鼠标的桌面浏览器打开。',
   j1k:'室外 · 1920 年代', j1t:'隐秘的巴黎街区', j1p:'石板路、煤气灯、孟莎屋顶、咖啡馆雨棚,薄雾天空下的马戏团帐篷。',
   j2k:'转场', j2t:'新艺术风格地铁站', j2p:'走进壁炉,绿色火焰吞没镜头,世界随之切换。',
   j3k:'室内 · 1990 年代', j3t:'魔法部大厅', j3p:'墨绿釉面砖、鎏金壁炉、层叠的办公室窗、金色喷泉和纸飞机备忘录。',
-  wTitle:'八座世界', wSub:'点击截图打开在线版本。拖动旋转视角,调节参数,点击橱窗或壁炉施放咒语。',
+  wTitle:'九座世界', wSub:'点击截图打开在线版本。拖动旋转视角,调节参数,点击橱窗或壁炉施放咒语。',
   paris:'巴黎街区', atrium:'魔法部大厅',
   enter:'进入 →', source:'源码',
   neonHint:'打开后默认正对一堵墙:请在 Camera Views 里选 Street。',
